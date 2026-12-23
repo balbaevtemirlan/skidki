@@ -48,7 +48,8 @@ EN = {"Sharm El Sheikh": "Шарм-эль-Шейх", "Dubai": "Дубай", "Phu
       "Antalya": "Анталья", "Bangkok": "Бангкок", "Mattala": "Маттала (Шри-Ланка)", "Colombo": "Коломбо", "Sanya": "Санья",
       "Da Nang": "Дананг", "Danang": "Дананг", "Pattaya": "Паттайя", "Male": "Мале", "Goa": "Гоа", "Hurghada": "Хургада",
       "Sharjah": "Шарджа", "Abu Dhabi": "Абу-Даби", "Istanbul": "Стамбул", "Kuala Lumpur": "Куала-Лумпур", "Bodrum": "Бодрум",
-      "Batumi": "Батуми", "Tbilisi": "Тбилиси", "Izmir": "Измир", "Doha": "Доха", "Bali": "Бали", "Denpasar": "Бали"}
+      "Batumi": "Батуми", "Tbilisi": "Тбилиси", "Izmir": "Измир", "Doha": "Доха", "Bali": "Бали", "Denpasar": "Бали",
+      "Mopa": "Гоа (Мопа)", "Dabolim": "Гоа (Даболим)"}
 
 
 # ---------- даты ----------
@@ -205,6 +206,7 @@ def parse_single(src, post):
     brand = src.get("shop") or next((n for n, rx in BRANDS if re.search(rx, lines[0], re.I)), None)
     title = brand or cut(lines[0], 90)
     body = [l for l in hits if l != lines[0]] if not brand else ([lines[0]] if lines[0] not in hits else []) + hits
+    if badge("\n".join(hits)) == "Акция": return []   # нет ни процента, ни цены, ни промокода - пользы нет
     d = deal(src, post, title=title, text=norm_money(cut(" ".join(x if re.search(r"[.!?:,;]$", x) else x + "." for x in body))),
              badge=badge("\n".join(hits)), end=find_end(t, post["date"]), promo=promo_code(t),
              **({"key": post["url"]} if src.get("shop") else {}))
@@ -221,7 +223,7 @@ def parse_price(src, post):
     shop, *path = [x.strip() for x in lines[1].split("/")]
     now, old = (int(re.sub(r"\D", "", x[1])) for x in (p, avg))
     cat = category(" ".join(path) + " " + lines[0], "tech")
-    if re.search(r"DNS|Белый ветер|Технодом|Эврика|Sulpak|Мечта", shop, re.I): cat = "tech"
+    if re.search(r"DNS|Белый ветер|Технодом|Эврика|Sulpak|Мечта", shop, re.I) or re.search("кофемашин|пылесос|чайник|утюг", lines[0], re.I): cat = "tech"
     return [deal(src, post, title=cut(clean(lines[0]), 80), text=f"{shop}. Обычно в среднем {old:,} ₸.".replace(",", " "),
                  badge=f"−{abs(int(p[2]))}%", price=now, old=old, cat=cat, checked=True, key=shop + lines[0])]
 
@@ -302,7 +304,17 @@ def collect(posts_by_ch, today, old=None):
                 prev = best.get(d["id"])
                 if not prev or d["posted"] >= prev["posted"]: best[d["id"]] = d
     for d in best.values(): d["first"] = seen.get(d["id"]) or d["posted"]
-    return sorted(best.values(), key=lambda d: (d["first"], d["posted"]), reverse=True)
+    return thin(sorted(best.values(), key=lambda d: (d["first"], d["posted"]), reverse=True))
+
+def thin(deals, per_kind=3, total=24):
+    """Не больше трёх похожих товаров: оставляем самые большие скидки."""
+    n, keep = {}, set()
+    for d in sorted((d for d in deals if d.get("checked")), key=lambda d: d["price"] / d["old"]):
+        k = next((w for w in ("наушник", "гарнитур", "видеокарт", "ноутбук", "монитор", "утюг", "пылесос", "микроволн", "телевизор", "чайник", "смартфон")
+                  if w in d["title"].lower()), d["title"].split()[0].lower())
+        n[k] = n.get(k, 0) + 1
+        if n[k] <= per_kind and len(keep) < total: keep.add(d["id"])
+    return [d for d in deals if not d.get("checked") or d["id"] in keep]
 
 def main():
     now = dt.datetime.now(TZ)
