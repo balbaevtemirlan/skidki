@@ -56,4 +56,37 @@ class T(unittest.TestCase):
         self.assertEqual([(x["title"], x["shop"], x["addr"], x["price"], x["old"], x["url"]) for x in d], [("Бокс №5", "Royalty Coffee", "Улица Сыганак, 3", 1075, 2150, "https://foodsave.kz/restaurant/7")])
     def test_price_threshold(self):
         self.assertEqual(sum("Acer" in x["title"] for x in self.d), 1)
-if __name__ == "__main__": unittest.main()
+
+class Web(unittest.TestCase):
+    D = dt.date(2026, 12, 23)
+    def test_magnum(self):
+        import json
+        j = [dict(name="ГОРОШЕК «BONDUELLE» ЗЕЛЕНЫЙ 425 МЛ", start_price=1049, final_price=649, action_end="2026-12-23", image="/uploads/a.jpg"),
+             dict(name="ГРУДИНКА ГОВЯДИНА КГ", start_price=None, final_price=3990, action_end="2027-01-08", image=None),
+             dict(name="ЙОГУРТ «EPICA» ГРЕЧЕСКИЙ 130 ГР", start_price=495, final_price=359, action_end="2026-12-23", image=None)]
+        d = s.parse_magnum(json.dumps(j), self.D)
+        self.assertEqual([(x["title"], x["badge"], x["sub"], x["end"]) for x in d], [("Горошек «Bonduelle» зеленый 425 мл", "−38%", "grocery", "2026-12-23"), ("Йогурт «Epica» греческий 130 г", "−27%", "milk", "2026-12-23")])
+        self.assertEqual(d[0]["photo"], "https://magnum.kz:1337/uploads/a.jpg")
+    def test_shelves(self):
+        for n, g in {"БАНАН КГ": "fruit", "НАПИТОК «PIKO» АПЕЛЬСИН 1 Л": "drink", "СЫР «ЛАМБЕР» 50% КГ": "milk", "ЯЙЦО «KINDER СЮРПРИЗ» 20 Г": "sweet", "КУРЫ ГРИЛЬ КГ": "ready", "АПЕЛЬСИН КИТАЙ КГ": "fruit",
+                     "ТУШКА ЦЫПЛЕНКА БРОЙЛЕРА КГ": "meat", "ПОРОШОК СТИРАЛЬНЫЙ «PERSIL» 3 КГ": "home", "МУКА «ЦЕСНА» 5 КГ": "grocery", "ОГУРЦЫ МАРИНОВАННЫЕ «KUNDE» 1 Л": "grocery", "ПРИПРАВА «MAGGI» ДЛЯ НЕЖНОЙ КУРИЦЫ": "grocery"}.items():
+            self.assertEqual(s.shelf(n), g, n)
+    def test_europharma(self):
+        c = lambda pc, n, a, b, o: f'<div class="c"><span>{pc}%</span><span>0-0-4</span><a href="/tovar-{len(n)}"><img src="/i.jpg"></a><a href="/tovar-{len(n)}">{n}</a><p>Производитель: X</p><p>{a} ₸ с учётом кешбэка</p><b>{b} ₸</b> <s>{o} ₸</s></div>'
+        d = s.parse_europharma("<main>" + c(31, "Baby Planet 8619/1 Поильник-непроливайка", "2 493", "2 570", "3705") + c(20, "Но-шпа 40 мг № 24 табл", "1", "3 000", "4000") + "</main>", self.D)
+        self.assertEqual([(x["title"], x["price"], x["old"], x["badge"]) for x in d], [("Baby Planet 8619/1 Поильник-непроливайка", 2570, 3705, "−31%")])
+    def test_olymp(self):
+        c = lambda h, t, l: f'<div><a href="/promotions/{h}"><img src="/media/a.jpg"></a><div><h3>{t}</h3><p>{l}</p><a href="/promotions/{h}">Подробнее</a></div></div>'
+        h = "<main>" + c("a", 'Акция декабря! Профиль "Обследование печени" с 1 по 31 декабря 2026 года', "<b>8 дней</b> осталось") + c("b", "Скидка 15% в процедурных кабинетах", "<b>8 дней</b> осталось") + c("c", "Акция! Аллергодиагностика со скидкой 30%", "Акция завершена") + "</main>"
+        d = s.parse_olymp(h, self.D, lambda u: "15 660 ₸ вместо 22 360 ₸" if u.endswith("/a") else "")
+        self.assertEqual([(x["title"], x["badge"], x["price"], x["end"]) for x in d], [("Профиль «Обследование печени»", "−30%", 15660, "2026-12-31"), ("Скидка 15% в процедурных кабинетах", "−15%", None, "2026-12-31")])
+    def test_invivo(self):
+        d = s.parse_invivo("<article><h3>Почечные пробы</h3><p>3 анализа · 1 рабочий день</p><p>Экономия 1 450 ₸</p><s>5 700 ₸</s><b>4 250 ₸</b></article>", self.D)
+        self.assertEqual([(x["title"], x["price"], x["old"], x["text"]) for x in d], [("Почечные пробы", 4250, 5700, "3 анализа")])
+    def test_32top(self):
+        b = lambda w, *l: "".join(f"<p>{x}</p>" for x in (w, *l))
+        h = b("Предложение ограничено", "Виниры за 95000 тг вместо 150000 тг", "Премиальные", "150 000 ₸", "95 000 ₸", "+7 (708)", "Показать телефон", "Стоматологическая клиника BAS DENT (БАС ДЕНТ) на Сарыарке", "5.0", "ул. Сарыарка д. 5, 3 этаж") \
+          + b("Действует до 30.09.2027", "Имплантация за 80000тг", "150 000 ₸", "80 000 ₸", "Показать телефон", "Стоматологическая клиника АҚ МАРЖАН", "ул. Аманжолова, д. 28") \
+          + b("Предложение ограничено", "Детское лечение", "Скидка", "20%", "Показать телефон", "Сеть стоматологий SAPA DENT (САПА ДЕНТ) на Улы Дала", "пр-т Улы Дала, д. 31") + b("Клиники, предоставляющие акции в Астане")
+        d = s.parse_32top(h, self.D)
+        self.assertEqual([(x["title"], x["shop"], x["price"], x["badge"], x["end"]) for x in d], [("Виниры", "Bas Dent", 95000, "−37%", None), ("Имплантация", "Ақ Маржан", 80000, "−47%", "2027-09-30"), ("Детское лечение", "Sapa Dent", None, "−20%", None)])
