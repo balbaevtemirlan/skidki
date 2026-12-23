@@ -42,6 +42,7 @@ CATS = [  # порядок важен: первое совпадение
     ("fun", r"кино|kinopark|театр|концерт|аквапарк|батут|боулинг|музе|квест|каток|фильм"),
     ("market", r"magnum|магнум|\bsmall\b|\bspar\b|анвар|galmart|лавк|arbuz|арбуз|супермаркет|продукт|fix price"),
     ("food", r"кофе|coffee|espresso|\bcafe|кафе|ресторан|пицц|pizza|бургер|burger|донер|doner|суши|рамен|лапш|хинкал|плов|люля|\bkfc\b|\bwolt\b|\bglovo\b|еда|десерт|gelato|чай|bubble|бабл|какао|drinkit|завтрак|стейк|\bsf\b|\bbao\b|блюд"),
+    ("health", r"аптек|europharma|биосфер|iherb|витамин|анализ|клиник|стоматолог|чек-?ап|медицин"),
     ("beauty", r"космет|парфюм|яблоко|шампун|крем|уход\b|monamie|маникюр|салон|\bspa\b|спа\b|аптек|europharma|iherb|витамин|сыворотк|серебр|золот"),
     ("kids", r"детск|дет(?:и|ям|ей)\b|игрушк|lego|подгузник|\bребён|\bребен"),
     ("clothes", r"одежд|обув|кроссов|adidas|nike|new balance|zara|waikiki|defacto|sportmaster|спортмастер|decathlon|qazaq republic|носк|украшен|серьг|кольц|плать|куртк|outnet|sokolov"),
@@ -342,7 +343,11 @@ def parse_htkz(src, post):
 
 # ---------- сайты ----------
 UA = "Mozilla/5.0 (compatible; skidki-astana/1.0; +https://balbaevtemirlan.github.io/skidki/)"
-WEB = [dict(name="Wolt", url="https://wolt.com/ru/kaz/nur-sultan"), dict(name="FoodSave", url="https://foodsave.kz/")]
+WEB = [dict(name="Wolt", url="https://wolt.com/ru/kaz/nur-sultan"), dict(name="FoodSave", url="https://foodsave.kz/"),
+       dict(name="Magnum", url="https://magnum.kz:1337/api/new-product?cunt=500&city=astana", site="https://magnum.kz/catalog?city=astana"),
+       dict(name="Europharma", url="https://ast.europharma.kz/catalog?segment=special", pages=4),
+       dict(name="Олимп", url="https://kdlolymp.kz/promotions"), dict(name="Invivo", url="https://invivo.kz/ru/astana/"),
+       dict(name="32top", url="https://www.32top.kz/astana/discount/")]
 def strings(el): return [s for s in (x.strip() for x in el.stripped_strings) if s]
 
 def parse_wolt(html, today):
@@ -390,16 +395,140 @@ def parse_foodsave(html, today):
                         text=f"Осталось {left[1]} шт." if left else "", key="fs|" + shop + title))
     return out
 
+GROUPS = [  # полки супермаркета, порядок важен
+    ("sweet", r"паста «(?:milka|nutella)"), ("grocery", r"^пюре «|^соус|^приправ|^печень трески|^уксус"),
+    ("home", r"порошок|гель|шампун|кондиционер|средств|паст\w* зубн|щетк|прокладк|бумага|салфет|фольг|колготк|крем[- ]|крем «|мыло|для мытья|для волос|kerasys"),
+    ("ready", r"рулет|манты|крылья|гриль|салат|плов|пельмен|вареник|кордон|заморозк"),
+    ("fruit", r"банан|яблок[оа] «|яблоко кг|мандарин|апельсин [а-я]+ кг|апельсин кг|лимон кг|груш|виноград|картоф|морков|лук |капуст|помидор|томаты|огурцы кг|перец|свекл|киви|гранат"),
+    ("drink", r"напиток|вода|сок |нектар|лимонад|чай|кофе|какао|шампанск|морс"),
+    ("meat", r"говядин|баранин|свинин|тушк|цыпл|курин|филе|грудинк|ребр|колбас|сосиск|сервелат|сельд|селедк|рыба|фарш|индейк|окорочк"),
+    ("milk", r"молок|кефир|йогурт|сыр|творог|сметан|масло слив|«президент» слив|сливки|яйцо «луг|яйцо (?!«kinder)|айран|молокосод"),
+    ("sweet", r"конфет|шоколад|батончик|печенье|вафли|торт|карамель|драже|халва|набор подар|яйцо «kinder|паста «milka|чипсы|крекер|мармелад|мороженое"),
+]
+def shelf(name): return next((g for g, rx in GROUPS if re.search(rx, name.lower())), "grocery")
+
+def nice(name):
+    """ГОРОШЕК «BONDUELLE» ЗЕЛЕНЫЙ 425 МЛ -> Горошек «Bonduelle» зеленый 425 мл"""
+    s = re.sub(r"\s+в ассортименте|\s+в асс\.?", "", re.sub(r"\s+", " ", name).strip().lower())
+    s = re.sub(r"«([^»]+)»", lambda m: "«" + " ".join(w[:1].upper() + w[1:] for w in m[1].split(" ")) + "»", s)
+    s = re.sub(r"(\d)\s?(гр|г)\b", r"\1 г", s); s = re.sub(r"(\d)\s?(мл|л|кг|шт)\b", r"\1 \2", s)
+    return s[:1].upper() + s[1:]
+
+def parse_magnum(text, today):
+    out, src = [], dict(name="Magnum")
+    for x in json.loads(text):
+        name, old, price, end = x.get("name") or "", x.get("start_price"), x.get("final_price"), x.get("action_end")
+        if not name or not old or not price or price >= old * .92 or not end: continue
+        if re.search(r"пиво|вино |водка|коньяк|виски|сигарет|шампанское (?!детское)", name.lower()): continue
+        out.append(deal(src, dict(url="https://magnum.kz/catalog?city=astana", date=today, photo=x.get("image") and urljoin("https://magnum.kz:1337", x["image"])),
+                        kind="product", cat="market", sub=shelf(name), city="Астана", title=nice(name), shop="Magnum", price=int(price), old=int(old),
+                        badge=f"−{round(100 - price * 100 / old)}%", text="", end=dt.date.fromisoformat(end[:10]), key="magnum|" + name))
+    return sorted(out, key=lambda d: d["price"] / d["old"])
+
+# лекарства не рекламируем: только уход, гигиена, детское и питание
+DRUG = r"табл|капс|\bамп|р-р|\bмг\b|\d\s?мг|мкг|\bмазь|суспенз|раствор|капли|инъекц|шприц|\bсупп|\bтаб\b|леденц|биологически акт|\bбад\b|для похуд|семав|вегов|оземп"
+def parse_europharma(html, today):
+    soup, out, like = BeautifulSoup(html, "html.parser"), {}, {}
+    for img in soup.find_all("img"):
+        box = img
+        for _ in range(8):
+            box = box.parent
+            if box is None or len(re.findall("₸", box.get_text())) >= 2: break
+        if box is None: continue
+        s = [x.translate(NBSP) for x in strings(box)]; text = re.sub(r"\|\s*₸", " ₸", "|".join(s))
+        if len(text) > 700 or not re.search(r"\d%", text): continue
+        prices = [money(x) for x in re.findall(r"(\d[\d ]*) ₸", text)]
+        a = next((x for x in box.find_all("a", href=True) if len(x["href"]) > 3), None)
+        if len(prices) < 2 or not a or prices[-2] >= prices[-1]: continue
+        price, old = prices[-2:]
+        names = [x for x in s if not re.search(r"₸|кешбэк|производитель|^[\d\s%-]+$|^0-0-|в корзину|скидка", x, re.I)]
+        if not names: continue
+        name = max(names, key=len); url = urljoin("https://ast.europharma.kz", a["href"])
+        if re.search(DRUG, name, re.I) or url in out: continue
+        k = " ".join(name.lower().split()[:3]); like[k] = like.get(k, 0) + 1
+        if like[k] > 1: continue
+        u = img.get("data-src") or img.get("src") or ""
+        out[url] = deal(dict(name="Europharma"), dict(url=url, date=today, photo=None if not u or u.startswith("data:") else urljoin("https://ast.europharma.kz", u)),
+                        kind="product", cat="health", city="Астана", title=cut(nice(name) if name.isupper() else clean(name), 90), shop="Europharma", text="",
+                        price=price, old=old, badge=f"−{round(100 - price * 100 / old)}%", key="euro|" + url)
+    return sorted(out.values(), key=lambda d: d["price"] / d["old"])[:24]
+
+def parse_olymp(html, today, get=None):
+    soup, out = BeautifulSoup(html, "html.parser"), {}
+    for a in soup.select('a[href*="promotions/"]'):
+        href = urljoin("https://kdlolymp.kz", a["href"].split("?")[0]); box = a
+        if href in out: continue
+        same = lambda b: len({x["href"].split("?")[0] for x in b.select('a[href*="promotions/"]')}) <= 1
+        while box.parent and same(box.parent) and not re.search("остал|заверш", box.get_text()): box = box.parent
+        text = " ".join(strings(box)); n = re.search(r"(\d+)\s*(?:дн|день)", text)
+        if "заверш" in text or not n or "сельск" in text: continue
+        name = max((x for x in strings(box) if not re.search(r"^осталось$|подробнее|^\d+ д", x, re.I)), key=len, default="")
+        name = re.sub(r"\s*с \d[\d. ]*(?:[а-я]+ )?по .*$", "", re.sub(r"^(?:Акция \w*|Акция|Новинка)!\s*", "", name)).strip()
+        if len(name) < 5: continue
+        price = old = None
+        if get:
+            try:
+                t = BeautifulSoup(get(href), "html.parser").get_text(" ").translate(NBSP)
+                if m := re.search(r"(\d[\d ]{3,}) ₸ вместо (\d[\d ]{3,}) ₸", t): price, old = money(m[1]), money(m[2])
+            except Exception as e: print("олимп:", repr(e)[:80])
+        pc = re.search(r"(\d{1,2})\s?%", name)
+        if not price and not pc: continue
+        out[href] = deal(dict(name="Олимп"), dict(url=href, date=today, photo=None), kind="service", cat="health", city="Астана", title=re.sub(r'"([^"]+)"', r"«\1»", name),
+                         shop="Лаборатория «Олимп»", text="", price=price, old=old, badge=f"−{round(100 - price * 100 / old)}%" if price else f"−{pc[1]}%",
+                         end=today + dt.timedelta(int(n[1])), key="olymp|" + href)
+    return list(out.values())
+
+def parse_invivo(html, today):
+    out = []
+    for a in BeautifulSoup(html, "html.parser").select("article"):
+        s = [x.translate(NBSP) for x in strings(a)]; text = re.sub(r"\|\s*₸", " ₸", "|".join(s))
+        if "Экономия" not in text: continue
+        p = [money(x) for x in re.findall(r"(\d[\d ]*) ₸", text)]
+        if len(p) < 3 or p[-1] >= p[-2]: continue
+        n = re.search(r"\d+ анализ\w*", text); l = a.find("a", href=True)
+        out.append(deal(dict(name="Invivo"), dict(url=urljoin("https://invivo.kz", l["href"]) if l else "https://invivo.kz/ru/astana/", date=today, photo=None), kind="service", cat="health", city="Астана",
+                        title=clean(s[0]), shop="Лаборатория Invivo", text=n[0] if n else "", price=p[-1], old=p[-2], badge=f"−{round(100 - p[-1] * 100 / p[-2])}%", key="invivo|" + s[0]))
+    return out
+
+def parse_32top(html, today):
+    text = "\n".join(strings(BeautifulSoup(html, "html.parser"))).translate(NBSP).split("Клиники, предоставляющие акции")[0]
+    parts, out, per = re.split(r"(Предложение ограничено|Действует до \d\d\.\d\d\.\d{4})", text), [], {}
+    for when, b in zip(parts[1::2], parts[2::2]):
+        lines = [l.strip() for l in b.split("\n") if l.strip()]
+        addr = next((l for l in lines if re.match(r"(?:ул\.|пр-т|пр\.|мкр|ш\.)", l)), "")
+        clinic = next((l for l in lines if re.search(r"^(?:Стоматологи|Современная стом|Сеть стом|Центр гнат|Детская стом)", l)), "")
+        if not clinic or not lines or re.search("ЕНПФ|купон|наркоз|рожден", lines[0], re.I): continue
+        head = b.split("Показать телефон")[0]
+        p = [money(x) for x in re.findall(r"(?m)^(\d[\d ]{3,})\s*(?:₸|тг)\s*$", re.sub(r"\n(₸|тг)(?=\n)", r" \1", head))]
+        pc = re.search(r"(\d{1,2})\s?%", head)
+        price, old = (p[-1], p[-2]) if len(p) > 1 and p[-1] < p[-2] else (None, None)
+        if not price and not pc: continue
+        brand = re.search(r"([A-ZА-ЯҚӘІҢҒҮҰӨҺ0-9][A-ZА-ЯҚӘІҢҒҮҰӨҺ0-9 ]{3,}[A-ZА-ЯҚӘІҢҒҮҰӨҺ0-9])", clinic); brand = brand[1] if brand else clinic
+        per[brand] = per.get(brand, 0) + 1
+        if per[brand] > 3: continue
+        title = re.sub(r"\s*(?:за|от)\s*\d[\d ]*\s*(?:тг|₸|тенге).*$|!+$|\s*\d{1,2}\s?%\s*скидка$", "", lines[0]).strip()
+        title = re.sub(r"^(?:Скидка \d+% на|Скидка на|На)\s+(?:все виды\s+)?", "", title); title = title[:1].upper() + title[1:]
+        end = dt.date(*map(int, reversed(when[-10:].split(".")))) if when.startswith("Дей") else None
+        out.append(deal(dict(name="32top"), dict(url="https://www.32top.kz/astana/discount/", date=today, photo=None), kind="service", cat="health", sub="dent", city="Астана", title=title,
+                        shop=brand.title() if brand.isupper() else brand, addr=addr, text="", price=price, old=old, badge=f"−{round(100 - price * 100 / old)}%" if price else f"−{pc[1]}%",
+                        end=end, key="32top|" + clinic + lines[0]))
+    return out[:16]
+
 def fetch_web(today):
     import requests, urllib.robotparser
     got = {}
-    for w, parse in zip(WEB, (parse_wolt, parse_foodsave)):
+    def get(u):
+        q = requests.get(u, headers={"User-Agent": UA, "Accept-Language": "ru"}, timeout=40); q.raise_for_status(); return q.text
+    for w, parse in zip(WEB, (parse_wolt, parse_foodsave, parse_magnum, parse_europharma, parse_olymp, parse_invivo, parse_32top)):
         try:
             rp = urllib.robotparser.RobotFileParser()
-            rp.parse(requests.get(urljoin(w["url"], "/robots.txt"), headers={"User-Agent": UA}, timeout=20).text.splitlines())
+            rb = requests.get(urljoin(w["url"], "/robots.txt"), headers={"User-Agent": UA}, timeout=20)
+            if rb.status_code >= 500: raise RuntimeError("robots.txt не отвечает")
+            rp.parse(rb.text.splitlines() if rb.ok else [])      # файла нет - ограничений нет
             if not rp.can_fetch(UA, w["url"]): raise RuntimeError("закрыто в robots.txt")
-            q = requests.get(w["url"], headers={"User-Agent": UA, "Accept-Language": "ru"}, timeout=40); q.raise_for_status()
-            got[w["name"]] = parse(q.text, today)
+            text = get(w["url"])
+            for n in range(2, w.get("pages", 1) + 1): time.sleep(1); text += get(f"{w['url']}&page={n}")
+            got[w["name"]] = parse(text, today, get) if parse is parse_olymp else parse(text, today)
         except Exception as e: print("сайт недоступен:", w["name"], repr(e)[:200]); got[w["name"]] = []
         print(w["name"], len(got[w["name"]]))
     return got
@@ -408,7 +537,11 @@ def load_photos(deals):
     """Уменьшенные фото рядом с сайтом: чужие ссылки на картинки быстро протухают."""
     import io, requests, concurrent.futures as cf
     try: from PIL import Image
-    except ImportError: Image = None
+    except ImportError:
+        try:
+            import subprocess; subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pillow"], check=True)
+            from PIL import Image
+        except Exception: Image = None
     folder = ROOT / "site" / "img"; folder.mkdir(exist_ok=True)
     def one(d):
         d["img"] = None
@@ -423,7 +556,7 @@ def load_photos(deals):
                 return
             im = Image.open(io.BytesIO(r.content)).convert("RGB")
             if min(im.size) < 120: return
-            im.thumbnail((640, 640)); im.save(folder / f"{d['id']}.webp", quality=76); d["img"] = f"img/{d['id']}.webp"
+            im.thumbnail((480, 480)); im.save(folder / f"{d['id']}.webp", quality=76); d["img"] = f"img/{d['id']}.webp"
         except Exception as e: print("фото:", d["title"], repr(e)[:80])
     with cf.ThreadPoolExecutor(8) as ex: list(ex.map(one, deals))
     print("фото:", sum(bool(d["img"]) for d in deals), "из", len(deals))
@@ -509,12 +642,12 @@ def main():
     deals = collect(posts, now.date(), old)
     web = fetch_web(now.date()); first = {d["id"]: d["first"] for d in old.get("deals", [])}
     for w in WEB:
-        status.append(dict(name=w["name"], url=w["url"], ok=bool(web[w["name"]])))
+        status.append(dict(name=w["name"], url=w.get("site", w["url"]), ok=bool(web[w["name"]])))
         for d in web[w["name"]]: d["first"] = first.get(d["id"], d["posted"]); deals.append(d)
     # источник временно упал - не теряем его ещё живые акции
     dead, ids = {s["name"] for s in status if not s["ok"]}, {d["id"] for d in deals}
     deals += [d for d in old.get("deals", []) if d["source"] in dead and d["id"] not in ids
-              and (d["end"] or ttl_end(d, 1 if d.get("kind") in ("venue", "product") else 14)) >= now.date().isoformat() and "kind" in d]
+              and (d["end"] or ttl_end(d, 1 if d.get("kind") in ("venue", "product", "service") else 14)) >= now.date().isoformat() and "kind" in d]
     if all(not s["ok"] for s in status) or not deals:
         sys.exit("Ничего не собрано - оставляю прошлую версию")
     load_photos(deals)
