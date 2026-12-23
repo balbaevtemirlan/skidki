@@ -1,0 +1,32 @@
+name: Обновить скидки
+on:
+  schedule:            # 08:07 и 18:07 по Астане
+    - cron: "7 3 * * *"
+    - cron: "7 13 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: update, cancel-in-progress: false }
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.dep.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests beautifulsoup4
+      - run: python -m unittest discover tests
+      - run: python scraper.py
+      - name: Сохранить данные
+        run: |
+          git config user.name "skidki-bot"
+          git config user.email "skidki-bot@users.noreply.github.com"
+          git add site/deals.json
+          git diff --cached --quiet || { git commit -m "Обновление скидок"; git pull --rebase; git push; }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: dep
+        uses: actions/deploy-pages@v4
