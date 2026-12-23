@@ -1,6 +1,7 @@
 """Робот скидок: читает открытые Telegram-каналы и пишет site/deals.json.
 Без ИИ и платных сервисов: обычные правила. Запускается GitHub Actions 2 раза в день."""
 import datetime as dt, hashlib, json, pathlib, re, sys, time
+from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
 ROOT = pathlib.Path(__file__).parent
@@ -20,6 +21,11 @@ SOURCES = [
     dict(ch="freedomtravelkz", name="Freedom Travel", kind="single", shop="Freedom Travel", cat="travel"),
     dict(ch="daur_akcii", name="Даур | Выгодные предложения", kind="single"),
     dict(ch="podeshevlekz", name="Казахстан Подешевле", kind="single"),
+    dict(ch="morepodeshevle", name="Подешевле: акции", kind="single", pages=2),
+    dict(ch="hottour24kz", name="Hot Tour", kind="hotel", pages=2),
+    dict(ch="KAZTOUR_OFFICIAL", name="Kaztour", kind="kaztour", pages=2),
+    dict(ch="poehali_astana", name="Поехали с нами", kind="country"),
+    dict(ch="HT_kz", name="HT.KZ", kind="htkz", pages=2),
 ]
 
 MONTHS = {m: i + 1 for i, m in enumerate("январ феврал март апрел ма июн июл август сентябр октябр ноябр декабр".split())}
@@ -43,7 +49,7 @@ CATS = [  # порядок важен: первое совпадение
 ]
 BRANDS = [("Яндекс Лавка", r"лавк[аеиу]"), ("Kaspi", r"kaspi"), ("Dodo pizza", r"додо|dodo"), ("Wolt", r"\bwolt\b"), ("Glovo", r"glovo"),
           ("Magnum", r"magnum|магнум"), ("FlyArystan", r"flyarystan"), ("Air Astana", r"air astana"), ("Freedom", r"freedom"), ("Arbuz", r"arbuz|арбуз"),
-          ("EspressoDay", r"espresso\s?day"), ("Drinkit", r"drinkit"), ("KFC", r"\bkfc\b"), ("Halyk", r"halyk|халык"), ("Ozon", r"ozon|озон")]
+          ("EspressoDay", r"espresso\s?day"), ("Drinkit", r"drinkit"), ("KFC", r"\bkfc\b"), ("Halyk", r"halyk|халык"), ("Ozon", r"ozon|озон"), ("SHIK x Drinkit", r"shik")]
 EN = {"Sharm El Sheikh": "Шарм-эль-Шейх", "Dubai": "Дубай", "Phuket": "Пхукет", "Phu Quoc": "Фукуок", "Nha Trang": "Нячанг",
       "Antalya": "Анталья", "Bangkok": "Бангкок", "Mattala": "Маттала (Шри-Ланка)", "Colombo": "Коломбо", "Sanya": "Санья",
       "Da Nang": "Дананг", "Danang": "Дананг", "Pattaya": "Паттайя", "Male": "Мале", "Goa": "Гоа", "Hurghada": "Хургада",
@@ -128,7 +134,7 @@ def badge(t):
     if m := re.search(r"скидк\w*(?: на| в| до)?\s*(\d[\d ]*) ₸", t, re.I): return f"−{m[1].strip()} ₸"
     if m := re.search(r"промокод на (\d[\d ]*) ₸", t, re.I): return f"−{m[1].strip()} ₸"
     if re.search(r"в подарок", t, re.I): return "Подарок"
-    if re.search(r"бесплатн", t, re.I): return "0 ₸"
+    if re.search(r"бесплатн", t, re.I): return "Бесплатно"
     if m := re.search(r"(\d[\d ]*) ₸", t): return f"{m[1].strip()} ₸"
     return "Промокод" if re.search("промокод", t, re.I) else "Акция"
 
@@ -137,7 +143,7 @@ def city_ok(t):
 
 def deal(src, post, **k):
     text = f"{k['title']} {k.get('text', '')}"
-    d = dict(cat=src.get("cat") or category(text), city=src.get("city", "Казахстан"), end=None, promo=None, old=None)
+    d = dict(kind="promo", cat=src.get("cat") or category(text), city=src.get("city", "Казахстан"), end=None, promo=None, old=None, photo=post.get("photo"))
     d.update(k)
     d.update(source=src["name"], url=post["url"], posted=post["date"].isoformat())
     if d["end"]: d["end"] = d["end"].isoformat()
@@ -177,6 +183,7 @@ def item_deal(src, post, raw, header=""):
     text = re.sub(r"\s*\*\s*", " ", text)
     if len(title) > 45 and (b := next((n for n, rx in BRANDS if re.search(rx, raw, re.I)), None)):
         title, text = b, norm_money(" ".join([head] + body))
+    text = re.sub(r"^Если .{5,90}?, то (?:можно )?", "", text)
     text = text[:1].upper() + text[1:]
     end = find_end(raw, post["date"])
     if not end and not re.search(r"\d\s+" + MON, raw, re.I): end = find_end(header, post["date"])
@@ -203,9 +210,10 @@ def parse_single(src, post):
     if not lines: return []
     hits = [l for l in lines if re.search(STRONG, l, re.I)]
     if not src.get("shop") and not re.search(STRONG, lines[0], re.I): return []
+    hits = [re.sub(r"^[^?.!]{3,40}\?\s*", "", h) or h for h in hits]
     brand = src.get("shop") or next((n for n, rx in BRANDS if re.search(rx, lines[0], re.I)), None)
     title = brand or cut(lines[0], 90)
-    body = [l for l in hits if l != lines[0]] if not brand else ([lines[0]] if lines[0] not in hits else []) + hits
+    body = [l for l in hits if l != lines[0]] if not brand else hits
     if badge("\n".join(hits)) == "Акция": return []   # нет ни процента, ни цены, ни промокода - пользы нет
     d = deal(src, post, title=title, text=norm_money(cut(" ".join(x if re.search(r"[.!?:,;]$", x) else x + "." for x in body))),
              badge=badge("\n".join(hits)), end=find_end(t, post["date"]), promo=promo_code(t),
@@ -224,14 +232,14 @@ def parse_price(src, post):
     now, old = (int(re.sub(r"\D", "", x[1])) for x in (p, avg))
     cat = category(" ".join(path) + " " + lines[0], "tech")
     if re.search(r"DNS|Белый ветер|Технодом|Эврика|Sulpak|Мечта", shop, re.I) or re.search("кофемашин|пылесос|чайник|утюг", lines[0], re.I): cat = "tech"
-    return [deal(src, post, title=cut(clean(lines[0]), 80), text=f"{shop}. Обычно в среднем {old:,} ₸.".replace(",", " "),
-                 badge=f"−{abs(int(p[2]))}%", price=now, old=old, cat=cat, checked=True, key=shop + lines[0])]
+    return [deal(src, post, title=cut(clean(lines[0]), 80), text="Старая цена: средняя за прошлое время",
+                 badge=f"−{abs(int(p[2]))}%", price=now, old=old, cat=cat, checked=True, kind="product", shop=shop, key=shop + lines[0])]
 
 def fmt(n): return f"{n:,}".replace(",", " ")
 
 def flight(src, post, dest, back, price, when, end):
     return deal(src, post, title=f"Астана {'⇄' if back else '→'} {dest}", text=f"{'Туда и обратно' if back else 'В одну сторону'}, {when}",
-                badge=f"от {fmt(price)} ₸", end=end, cat="travel", city="Астана", price=price, key=f"fly|{src['ch']}|{dest}|{back}")
+                badge=f"от {fmt(price)} ₸", end=end, cat="travel", kind="ticket", photo=None, dest=dest, back=back, when=when, city="Астана", price=price, key=f"fly|{src['ch']}|{dest}|{back}")
 
 def parse_charter(src, post):
     route, best = None, {}
@@ -260,7 +268,165 @@ def parse_tickets(src, post):
             best[r] = (price, when, day)
     return [flight(src, post, r[0], r[1], p, w, d) for r, (p, w, d) in best.items()]
 
-PARSERS = dict(list=parse_list, single=parse_single, price=parse_price, charter=parse_charter, tickets=parse_tickets)
+# ---------- туры ----------
+def money(s): return int(re.sub(r"\D", "", s))
+NBSP = str.maketrans({"\xa0": " ", "\u202f": " ", "\u2009": " "})
+
+def parse_hotel(src, post):
+    """Hot Tour: один пост - один отель, есть цена до скидки."""
+    t = post["text"].translate(NBSP)
+    p = re.search(r"([\d ]{6,}) ₸ за двоих(?:\s*\(было ([\d ]{6,}) ₸)?", t)
+    if not p or not re.search(r"Вылет:?\s*из Астаны", t): return []
+    get = lambda k: (m[1].strip() if (m := re.search(k + r":\s*(.+)", t)) else "")
+    hotel = next((clean(l.split("⭐")[0]) for l in t.split("\n") if "⭐" in l), "")
+    stars = max((l.count("⭐") for l in t.split("\n")), default=0)
+    when = re.search(r"(\d{1,2}) " + MON + r"\s*·\s*([\d+]+) ноч", t)
+    if not hotel or not when: return []
+    day = mk(when[1], month_num(when[2]), None, post["date"])
+    price, old = money(p[1]), money(p[2]) if p[2] else None
+    return [deal(src, post, kind="tour", cat="travel", city="Астана", title=hotel, stars=stars, place=clean(get("Курорт") or get("Страна")),
+                 text=clean(re.sub(r"\(.*?\)", "", get("Питание"))).capitalize(), when=f"{when[1]} {when[2]}, {when[3]} ноч.", price=price, old=old,
+                 badge=f"−{round(100 - price * 100 / old)}%" if old else "Тур", end=day, key="tour|" + hotel + str(day))]
+
+def parse_kaztour(src, post):
+    t = post["text"].translate(NBSP)
+    head = "\n".join(t.split("\n")[:3])
+    m = re.search(r"тур\w* (?:на|в|во) ([А-ЯЁ][\wа-яё -]+?) из Астаны", head)
+    w = re.search(r"Вылет (\d{1,2}) " + MON, head)
+    if not m or not w: return []
+    day = mk(w[1], month_num(w[2]), None, post["date"])
+    out = []
+    n0 = re.search(r"(\d+) ночей", t)
+    for l in t.split("\n"):
+        x = re.match(r"^\W*([A-Z][\w&' -]{6,60}?)(?: (\d)★)?(?: · ([^—]+?))? — от ([\d ]{6,}) ₸\s*$", l)
+        if x and not re.search("детей|ребён", l):
+            out.append(deal(src, post, kind="tour", cat="travel", city="Астана", title=x[1].strip(), stars=int(x[2] or (5 if "отели 5★" in head else 0)), place=m[1],
+                            text=(x[3] or ("Всё включено" if "All Inclusive" in head else "")).strip().capitalize(), when=f"{w[1]} {w[2]}" + (f", {n0[1]} ноч." if n0 else ""),
+                            price=money(x[4]), badge="Тур", end=day, key="tour|" + x[1] + str(day)))
+        if re.search("семь[её]й|один реб", l): break      # дальше цены не на двоих
+    return out[:4]
+
+COUNTRY = {"оаэ": "ОАЭ", "египет": "Египет", "таиланд": "Таиланд", "турци": "Турция", "шри-ланк": "Шри-Ланка", "вьетнам": "Вьетнам", "мальдив": "Мальдивы",
+           "грузи": "Грузия", "инди": "Индия (Гоа)", "хайнан": "Хайнань", "чехи": "Чехия", "катар": "Катар", "малайзи": "Малайзия", "бали": "Бали", "занзибар": "Занзибар", "маврики": "Маврикий"}
+def country(s): return next((v for k, v in COUNTRY.items() if k in s.lower()), None)
+
+def parse_country(src, post):
+    """Поехали с нами: минимальная цена тура на двоих по странам."""
+    t = post["text"].translate(NBSP); found = {}
+    if "за 2 взрослых" not in t: return []
+    def add(c, price):
+        if c and (c not in found or price < found[c]): found[c] = price
+    if re.search(r"Прямые рейсы из Астаны", t):
+        block = re.split(r"рейсы из Алматы", re.split(r"рейсы из Астаны", t, maxsplit=1)[1])[0]
+        for l in block.split("\n"):
+            if m := re.search(r"от ([\d ]{6,}) ₸", l): add(country(l), money(m[1]))
+    else:
+        head = " ".join(t.split("\n")[:2])
+        m = re.search(r"Вылет из Астаны:?\s*\n[^\n]*?от ([\d ]{6,}) ₸", t) or re.search(r"Астан[аы]\s*⇝\s*от ([\d ]{6,}) ₸", t)
+        if m and "лето" not in head: add(country(head), money(m[1]))
+    return [deal(src, post, kind="country", cat="travel", city="Астана", title=c, text="Перелёт, отель, трансфер, страховка", price=p, badge=f"от {fmt(p)} ₸", photo=None, key="country|" + c) for c, p in found.items()]
+
+SHORT = {"янв": 1, "фев": 2, "мар": 3, "апр": 4, "май": 5, "мая": 5, "июн": 6, "июл": 7, "авг": 8, "сен": 9, "окт": 10, "ноя": 11, "дек": 12}
+def parse_htkz(src, post):
+    t, best = post["text"].translate(NBSP), {}
+    for m in re.finditer(r"Астана\s*(→|⇄)\s*([А-ЯЁ][\w -]+?),\s*(\d{1,2}) ([а-я]{3})\w*(?:\s*–\s*(\d{1,2}) ([а-я]{3})\w*)?\s*•\s*([\d ]{5,}) ₸", t):
+        if m[4] not in SHORT: continue
+        dest = {"Шарм": "Шарм-эль-Шейх"}.get(m[2].strip(), m[2].strip())
+        day, back = mk(m[3], SHORT[m[4]], None, post["date"]), m[1] == "⇄"
+        when = f"{int(m[3]):02d}.{SHORT[m[4]]:02d}" + (f" – {int(m[5]):02d}.{SHORT[m[6]]:02d}" if m[5] and m[6] in SHORT else "")
+        if (dest, back) not in best or money(m[7]) < best[dest, back][0]: best[dest, back] = (money(m[7]), when, day)
+    return [flight(src, post, d, b, p, w, e) for (d, b), (p, w, e) in best.items()]
+
+
+# ---------- сайты ----------
+UA = "Mozilla/5.0 (compatible; skidki-astana/1.0; +https://balbaevtemirlan.github.io/skidki/)"
+WEB = [dict(name="Wolt", url="https://wolt.com/ru/kaz/nur-sultan"), dict(name="FoodSave", url="https://foodsave.kz/")]
+def strings(el): return [s for s in (x.strip() for x in el.stripped_strings) if s]
+
+def parse_wolt(html, today):
+    src, out = dict(name="Wolt"), {}
+    sel = 'a[aria-hidden="true"][href*="/nur-sultan/"]'
+    for a in BeautifulSoup(html, "html.parser").select(sel):
+        slug, box = a["href"].split("?")[0], a
+        if slug in out: continue
+        while box.parent and len(box.parent.select(sel)) <= 1: box = box.parent
+        for x in box.find_all(["noscript", "style", "script"]): x.extract()
+        s = strings(box)
+        # берём скидки самих заведений; «40%, макс. 2 900» - общая акция Wolt для новых заказов
+        if len(s) < 2 or not (m := re.match(r"^[-−–](\d{1,2})% на блюда$", s[0])): continue
+        img = a.find("img"); rate = next((x for x in s[2:] if re.fullmatch(r"\d\.\d|10\.0", x)), None)
+        about = next((clean(x) for x in s[2:] if len(x) > 6 and not re.search(r"\d{2}-\d{2}|KZT", x)), "")
+        out[slug] = deal(src, dict(url=urljoin("https://wolt.com", slug), date=today, photo=img and img.get("src")), kind="venue", cat="food", city="Астана",
+                         title=clean(s[1]), text=cut(about, 60), rate=rate, pct=int(m[1]), badge=f"−{m[1]}%", key="wolt|" + slug)
+    return sorted(out.values(), key=lambda d: (-d["pct"], -float(d["rate"] or 0)))[:30]
+
+def parse_foodsave(html, today):
+    src, soup, stores, out = dict(name="FoodSave"), BeautifulSoup(html, "html.parser"), {}, []
+    norm = lambda s: re.sub(r"\W+", "", s).lower()
+    for sc in soup.select('script[type="application/ld+json"]'):
+        try: j = json.loads(sc.string or "")
+        except ValueError: continue
+        for i in (j.get("itemListElement") or []) if isinstance(j, dict) else []:
+            it = i.get("item") if isinstance(i, dict) else None
+            if isinstance(it, dict) and it.get("name"):
+                stores[norm(it["name"])] = (it.get("url"), (it.get("address") or {}).get("streetAddress", "").strip("\u200b "), it.get("image"))
+    for art in soup.select("article"):
+        s = [x.translate(NBSP) for x in strings(art)]; text = re.sub(r"\|\s*₸", " ₸", "|".join(s))
+        prices = [money(x) for x in re.findall(r"(\d[\d ]*) ₸", text)]
+        if len(prices) < 2 or prices[-1] >= prices[-2]: continue
+        old, price = prices[-2:]
+        names = [x for x in s if not re.search(r"₸|^\d+( шт)?$|^шт$", x)]
+        if len(names) < 2: continue
+        title, shop = names[-1], " ".join(names[:-1])
+        url, addr, simg = stores.get(norm(shop), (None, "", None))
+        img = art.find("img"); u = img.get("src") if img else None
+        if not u or u.startswith("data:"): u = simg
+        left = re.search(r"(\d+)\|? ?шт", text)
+        out.append(deal(src, dict(url=url or "https://foodsave.kz/", date=today, photo=u and urljoin("https://foodsave.kz/", u)), kind="product", cat="food", city="Астана",
+                        title=clean(title), shop=clean(re.split(r"\s*\|\s*", shop)[0]), addr=addr, price=price, old=old, badge=f"−{round(100 - price * 100 / old)}%",
+                        text=f"Осталось {left[1]} шт." if left else "", key="fs|" + shop + title))
+    return out
+
+def fetch_web(today):
+    import requests, urllib.robotparser
+    got = {}
+    for w, parse in zip(WEB, (parse_wolt, parse_foodsave)):
+        try:
+            rp = urllib.robotparser.RobotFileParser()
+            rp.parse(requests.get(urljoin(w["url"], "/robots.txt"), headers={"User-Agent": UA}, timeout=20).text.splitlines())
+            if not rp.can_fetch(UA, w["url"]): raise RuntimeError("закрыто в robots.txt")
+            q = requests.get(w["url"], headers={"User-Agent": UA, "Accept-Language": "ru"}, timeout=40); q.raise_for_status()
+            got[w["name"]] = parse(q.text, today)
+        except Exception as e: print("сайт недоступен:", w["name"], repr(e)[:200]); got[w["name"]] = []
+        print(w["name"], len(got[w["name"]]))
+    return got
+
+def load_photos(deals):
+    """Уменьшенные фото рядом с сайтом: чужие ссылки на картинки быстро протухают."""
+    import io, requests, concurrent.futures as cf
+    try: from PIL import Image
+    except ImportError: Image = None
+    folder = ROOT / "site" / "img"; folder.mkdir(exist_ok=True)
+    def one(d):
+        d["img"] = None
+        if not d.get("photo"): return
+        try:
+            u = d["photo"] + ("?w=600" if "imageproxy.wolt.com" in d["photo"] and "?" not in d["photo"] else "")
+            r = requests.get(u, headers={"User-Agent": UA}, timeout=20); r.raise_for_status()
+            if not Image:
+                ext = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}.get(r.headers.get("content-type", "").split(";")[0])
+                if ext and 2000 < len(r.content) < 1_500_000:
+                    (folder / f"{d['id']}.{ext}").write_bytes(r.content); d["img"] = f"img/{d['id']}.{ext}"
+                return
+            im = Image.open(io.BytesIO(r.content)).convert("RGB")
+            if min(im.size) < 120: return
+            im.thumbnail((640, 640)); im.save(folder / f"{d['id']}.webp", quality=76); d["img"] = f"img/{d['id']}.webp"
+        except Exception as e: print("фото:", d["title"], repr(e)[:80])
+    with cf.ThreadPoolExecutor(8) as ex: list(ex.map(one, deals))
+    print("фото:", sum(bool(d["img"]) for d in deals), "из", len(deals))
+
+
+PARSERS = dict(hotel=parse_hotel, kaztour=parse_kaztour, country=parse_country, htkz=parse_htkz, list=parse_list, single=parse_single, price=parse_price, charter=parse_charter, tickets=parse_tickets)
 
 
 def posts_from_html(html):
@@ -270,7 +436,9 @@ def posts_from_html(html):
         if not body or not tm or not m.get("data-post"): continue
         for br in body.find_all("br"): br.replace_with("\n")
         when = dt.datetime.fromisoformat(tm["datetime"]).astimezone(TZ)
-        out.append(dict(url="https://t.me/" + m["data-post"], num=int(m["data-post"].split("/")[1]), date=when.date(), text=body.get_text()))
+        ph = m.select_one(".tgme_widget_message_photo_wrap, .link_preview_image, .link_preview_right_image, .tgme_widget_message_video_thumb")
+        ph = re.search(r"url\(['\"]?(https?:[^'\")]+)", ph.get("style", "")) if ph else None
+        out.append(dict(photo=ph and ph[1], url="https://t.me/" + m["data-post"], num=int(m["data-post"].split("/")[1]), date=when.date(), text=body.get_text()))
     return out
 
 def fetch(ch, pages):
@@ -295,7 +463,8 @@ def collect(posts_by_ch, today, old=None):
             try: found = PARSERS[src["kind"]](src, post)
             except Exception as e: print("не разобрал", post["url"], repr(e)); continue
             for d in filter(None, found):
-                if d["cat"] == "travel" and d["title"].startswith("Астана"): keep = ttl_end(d, 3)   # цены на билеты живут недолго
+                if d["kind"] in ("ticket", "country"): keep = ttl_end(d, 3)   # цены на билеты живут недолго
+                elif d["kind"] == "tour": keep = ttl_end(d, 5)
                 elif d.get("checked"): keep = ttl_end(d, 3)
                 elif d["end"]: keep = d["end"]
                 else: keep = ttl_end(d, 30 if d.get("often") else 14)
@@ -303,6 +472,13 @@ def collect(posts_by_ch, today, old=None):
                 if keep < today.isoformat() or (today - dt.date.fromisoformat(d["posted"])).days > 60: continue
                 prev = best.get(d["id"])
                 if not prev or d["posted"] >= prev["posted"]: best[d["id"]] = d
+    routes = {}                                     # один маршрут у трёх агентств - оставляем дешевле
+    for d in [d for d in best.values() if d["kind"] == "ticket"]:
+        k = (d["dest"], d["back"])
+        if k in routes and routes[k]["price"] <= d["price"]: best.pop(d["id"])
+        else:
+            if k in routes: best.pop(routes[k]["id"])
+            routes[k] = d
     for d in best.values(): d["first"] = seen.get(d["id"]) or d["posted"]
     return thin(sorted(best.values(), key=lambda d: (d["first"], d["posted"]), reverse=True))
 
@@ -328,12 +504,17 @@ def main():
         status.append(dict(name=s["name"], url="https://t.me/" + s["ch"], ok=ok))
         print(s["ch"], len(posts.get(s["ch"], [])), "постов")
     deals = collect(posts, now.date(), old)
+    web = fetch_web(now.date()); first = {d["id"]: d["first"] for d in old.get("deals", [])}
+    for w in WEB:
+        status.append(dict(name=w["name"], url=w["url"], ok=bool(web[w["name"]])))
+        for d in web[w["name"]]: d["first"] = first.get(d["id"], d["posted"]); deals.append(d)
     # источник временно упал - не теряем его ещё живые акции
     dead, ids = {s["name"] for s in status if not s["ok"]}, {d["id"] for d in deals}
     deals += [d for d in old.get("deals", []) if d["source"] in dead and d["id"] not in ids
-              and (d["end"] or ttl_end(d, 14)) >= now.date().isoformat()]
+              and (d["end"] or ttl_end(d, 1 if d.get("kind") in ("venue", "product") else 14)) >= now.date().isoformat() and "kind" in d]
     if all(not s["ok"] for s in status) or not deals:
         sys.exit("Ничего не собрано - оставляю прошлую версию")
+    load_photos(deals)
     OUT.write_text(json.dumps(dict(updated=now.isoformat(timespec="minutes"), sources=status, deals=deals), ensure_ascii=False, indent=1), "utf8")
     print("акций:", len(deals))
 
