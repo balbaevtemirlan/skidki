@@ -34,7 +34,7 @@ h2{font-size:20px;line-height:1.2;font-weight:700;margin:0}.h button{color:var(-
 .m{color:var(--mut);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .card:hover .t{color:var(--link)}
 .list{margin-top:8px}.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
-.li:last-child{border:0}.li .n{font-weight:600}.li .r{text-align:right;font-weight:700;white-space:nowrap}.li .r small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.li:last-child{border:0}.li .n{font-weight:600}.li .n .m{font-weight:400}.li .r{text-align:right;font-weight:700;white-space:nowrap}.li .r small{display:block;font-weight:400;color:var(--mut);font-size:13px}
 .promo{grid-template-columns:72px minmax(0,1fr)}.promo .ph{width:72px;height:72px;border-radius:8px;object-fit:cover;background:var(--fill)}.promo.no{grid-template-columns:minmax(0,1fr)}
 .promo .n b{color:var(--red);font-weight:700;margin-left:6px;white-space:nowrap}.promo p{margin:2px 0 0;overflow-wrap:anywhere}
 .code{margin-top:7px;background:var(--fill);border-radius:6px;padding:0 10px;height:36px;font-weight:600}.code i{font-style:normal;font-weight:400;color:var(--mut);margin-left:8px}
@@ -64,19 +64,24 @@ const CARD={
  product:d=>add(link(d,'card'),pic(d,d.cat=='tech',d.shop),price(d),el('div','t',d.title),el('div','m',[d.shop,d.addr].filter(Boolean).join(', ')),d.text&&d.cat=='food'?el('div','m',d.text):null),
  venue:d=>add(link(d,'card'),pic(d,0,d.title),el('div','t b',d.title),d.text?el('div','m',d.text):null,el('div','m',(d.rate?'Оценка '+d.rate.replace('.',',')+' · ':'')+'доставка Wolt')),
  tour:d=>add(link(d,'card'),pic(d,0,d.place),price(d,'за двоих'),el('div','t',d.title+(d.stars?' '+d.stars+'★':'')),el('div','m',d.place),el('div','m',d.when+(d.text?' · '+d.text.toLowerCase():'')),el('div','m',d.source))};
-const ticket=d=>{const a=link(d,'li');add(a,el('div','n',d.dest));const r=el('div','r',rub(d.price));r.append(el('small','',d.source));const l=a.firstChild;l.append(el('div','m',(d.back?'туда и обратно, ':'в одну сторону, ')+d.when));return add(a,r)};
-const country=d=>{const a=link(d,'li'),l=el('div','n',d.title);l.append(el('div','m','ближайшие вылеты'));const r=el('div','r','от '+rub(d.price));r.append(el('small','',d.source));return add(a,l,r)};
+const ticket=d=>{const a=link(d,'li');add(a,el('div','n',d.dest));const r=el('div','r',rub(d.price));r.append(el('small','',d.source));const l=a.firstChild;l.append(el('div','m',d.when));return add(a,r)};
+const more=d=>{const a=link(d,'li'),l=el('div','n',d.title+(d.stars?' '+d.stars+'★':''));l.append(el('div','m',d.place+', '+d.when+(d.text?' · '+d.text.toLowerCase():'')));const r=el('div','r',rub(d.price));r.append(el('small','',d.source));return add(a,l,r)};
+const country=d=>{const a=link(d,'li'),l=el('div','n',d.title);const r=el('div','r','от '+rub(d.price));r.append(el('small','',d.source));return add(a,l,r)};
 function promo(d){const a=el('div','li promo'+(d.img?'':' no'));if(d.img){const i=el('img','ph');i.src=d.img;i.alt='';i.loading='lazy';i.onerror=()=>{i.remove();a.classList.add('no')};a.append(i)}
  const b=el('div'),n=link(d,'n');n.textContent=d.title;n.append(el('b','',d.badge));b.append(n,el('p','',d.text));
  const w=d.end?(left(d)==0?'Последний день':'До '+dm(d.end)):'Опубликовано '+dm(d.posted);b.append(el('div','m',w+' · '+(d.city=='Астана'?'Астана':'весь Казахстан')+' · '+d.source));
  if(d.promo){const c=el('button','code',d.promo);const t=el('i','','скопировать');c.append(t);c.onclick=async()=>{try{await navigator.clipboard.writeText(d.promo);t.textContent='скопировано'}catch(e){t.textContent='выделите и скопируйте'}setTimeout(()=>t.textContent='скопировать',2000)};b.append(c)}
  return add(a,b)}
-const is=(k,f=()=>1)=>d=>d.kind==k&&f(d),cheap=(a,b)=>a.price-b.price,hot=(a,b)=>(b.old?1-b.price/b.old:0)-(a.old?1-a.price/a.old:0),photo=(a,b)=>!!b.img-!!a.img;
+const is=(k,f=()=>1)=>d=>d.kind==k&&f(d),cheap=(a,b)=>a.price-b.price,hot=(a,b)=>(b.old?1-b.price/b.old:0)-(a.old?1-a.price/a.old:0);
+// на главной не ставим рядом один и тот же бренд
+const brand=d=>(d.shop||d.title).toLowerCase().split(/\s+/).slice(0,d.kind=='product'&&d.cat!='food'?1:2).join(' ').replace(/^(проводные|беспроводные)\S*/,'наушники').replace(/^(kfc|durum|wok|small)\b.*/,'$1');
+const spread=a=>{const k=d=>d.kind=='product'&&d.cat!='food'?d.title.toLowerCase().match(/наушник|видеокарт|ноутбук|утюг|пылесос|микроволн|телевизор|монитор|чайник|гарнитур|кофемашин/)?.[0]||d.id:brand(d),n={},r=[];a.forEach(d=>{const x=k(d);n[x]=(n[x]||0)+1;r.push([n[x],d])});return r.sort((x,y)=>x[0]-y[0]).map(x=>x[1])};
 const S=[
- {id:'food',h:'Готовая еда дешевле',s:'Кофейни и пекарни отдают остатки дня. Забирать самому, количество ограничено',f:is('product',d=>d.cat=='food'),n:4,sort:hot,c:'product'},
  {id:'food',h:'Рестораны со скидкой',s:'Доставка по Астане, скидка на отдельные блюда',f:is('venue'),n:8,c:'venue'},
+ {id:'food',h:'Готовая еда дешевле',s:'Кофейни и пекарни отдают остатки дня. Забирать самому, количество ограничено',f:is('product',d=>d.cat=='food'),n:4,sort:hot,c:'product'},
  {id:'food',h:'Акции кафе',f:is('promo',d=>d.cat=='food'),n:4,l:promo},
- {id:'tours',h:'Туры из Астаны',s:'Цена за двоих: перелёт и отель',f:is('tour'),n:4,sort:(a,b)=>photo(a,b)||hot(a,b)||cheap(a,b),c:'tour'},
+ {id:'tours',h:'Туры из Астаны',s:'Цена за двоих: перелёт и отель',f:is('tour',d=>d.img),n:4,sort:hot,c:'tour'},
+ {id:'tours',h:'Ещё отели',s:'Туры на двоих с вылетом из Астаны',f:is('tour',d=>!d.img),n:4,sort:cheap,l:more},
  {id:'tours',h:'Сколько стоит улететь',s:'Самый дешёвый тур на двоих по странам',f:is('country'),n:6,sort:cheap,l:country},
  {id:'tickets',h:'Билеты в одну сторону',f:is('ticket',d=>!d.back),n:6,sort:cheap,l:ticket},
  {id:'tickets',h:'Билеты туда и обратно',f:is('ticket',d=>d.back),n:4,sort:cheap,l:ticket},
@@ -85,7 +90,7 @@ const S=[
 function draw(){const q=$('q').value.trim().toLowerCase(),live=D.deals.filter(d=>d.kind&&(!d.end||left(d)>=0));
  $('nav').replaceChildren(...Object.keys(TABS).map(k=>{const b=el('button','',TABS[k]);b.setAttribute('aria-current',k==tab&&!q);b.onclick=()=>{$('q').value='';go(k)};return b}));
  const out=[];for(const s of S){if(!q&&tab!='all'&&s.id!=tab)continue;let a=live.filter(s.f);if(q)a=a.filter(d=>[d.title,d.text,d.shop,d.place,d.addr,d.dest,d.source,d.promo].join(' ').toLowerCase().includes(q));
-  if(s.sort)a.sort(s.sort);if(!a.length)continue;const all=q||tab!='all',x=el('section'),h=el('div','h');h.append(el('h2','',s.h));
+  if(s.sort)a.sort(s.sort);if(s.c)a=spread(a);if(!a.length)continue;const all=q||tab!='all',x=el('section'),h=el('div','h');h.append(el('h2','',s.h));
   if(!all&&a.length>s.n){const b=el('button','','Все '+a.length);b.setAttribute('aria-label',s.h+', показать все '+a.length);b.onclick=()=>go(s.id);h.append(b)}x.append(h);if(s.s)x.append(el('p','sub',s.s));
   const g=el('div',s.c?'grid':'list two');g.append(...(all?a:a.slice(0,s.n)).map(s.c?CARD[s.c]:s.l));x.append(g);out.push(x)}
  $('main').replaceChildren(...(out.length?out:[el('p','none',q?'По запросу «'+q+'» ничего нет. Попробуйте короче, например «кофе».':'Здесь пока пусто, загляните после следующего обновления.')]))}
