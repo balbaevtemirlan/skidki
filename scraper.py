@@ -345,7 +345,7 @@ def parse_htkz(src, post):
 UA = "Mozilla/5.0 (compatible; skidki-astana/1.0; +https://balbaevtemirlan.github.io/skidki/)"
 WEB = [dict(name="Wolt", url="https://wolt.com/ru/kaz/nur-sultan"), dict(name="FoodSave", url="https://foodsave.kz/"),
        dict(name="Magnum", url="https://magnum.kz:1337/api/new-product?cunt=500&city=astana", site="https://magnum.kz/catalog?city=astana"),
-       dict(name="Europharma", url="https://ast.europharma.kz/catalog?segment=special", pages=4),
+       dict(name="Europharma", url="https://ast.europharma.kz/catalog?segment=special", pages=9),
        dict(name="Олимп", url="https://kdlolymp.kz/promotions"), dict(name="Invivo", url="https://invivo.kz/ru/astana/"),
        dict(name="32top", url="https://www.32top.kz/astana/discount/")]
 def strings(el): return [s for s in (x.strip() for x in el.stripped_strings) if s]
@@ -396,7 +396,7 @@ def parse_foodsave(html, today):
     return out
 
 GROUPS = [  # полки супермаркета, порядок важен
-    ("sweet", r"паста «(?:milka|nutella)"), ("grocery", r"^пюре «|^соус|^приправ|^печень трески|^уксус"),
+    ("sweet", r"паста «(?:milka|nutella)"), ("grocery", r"^пюре «|^лапша|^соус|^приправ|^печень трески|^уксус"),
     ("home", r"порошок|гель|шампун|кондиционер|средств|паст\w* зубн|щетк|прокладк|бумага|салфет|фольг|колготк|крем[- ]|крем «|мыло|для мытья|для волос|kerasys"),
     ("ready", r"рулет|манты|крылья|гриль|салат|плов|пельмен|вареник|кордон|заморозк"),
     ("fruit", r"банан|яблок[оа] «|яблоко кг|мандарин|апельсин [а-я]+ кг|апельсин кг|лимон кг|груш|виноград|картоф|морков|лук |капуст|помидор|томаты|огурцы кг|перец|свекл|киви|гранат"),
@@ -451,7 +451,12 @@ def parse_europharma(html, today):
         out[url] = deal(dict(name="Europharma"), dict(url=url, date=today, photo=None if not u or u.startswith("data:") else urljoin("https://ast.europharma.kz", u)),
                         kind="product", cat="health", city="Астана", title=cut(nice(name) if name.isupper() else clean(name), 90), shop="Europharma", text="",
                         price=price, old=old, badge=f"−{round(100 - price * 100 / old)}%", key="euro|" + url)
-    return sorted(out.values(), key=lambda d: d["price"] / d["old"])[:24]
+    brand, res = {}, []                             # не больше трёх товаров одной марки
+    for d in sorted(out.values(), key=lambda d: d["price"] / d["old"]):
+        k = re.sub(r"\W", "", " ".join(d["title"].lower().split()[:2] if d["title"].lower().startswith("baby") else d["title"].lower().split()[:1]))
+        brand[k] = brand.get(k, 0) + 1
+        if brand[k] <= 3: res.append(d)
+    return res[:24]
 
 def parse_olymp(html, today, get=None):
     soup, out = BeautifulSoup(html, "html.parser"), {}
@@ -507,7 +512,8 @@ def parse_32top(html, today):
         per[brand] = per.get(brand, 0) + 1
         if per[brand] > 3: continue
         title = re.sub(r"\s*(?:за|от)\s*\d[\d ]*\s*(?:тг|₸|тенге).*$|!+$|\s*\d{1,2}\s?%\s*скидка$", "", lines[0]).strip()
-        title = re.sub(r"^(?:Скидка \d+% на|Скидка на|На)\s+(?:все виды\s+)?", "", title); title = title[:1].upper() + title[1:]
+        title = re.sub(r"^Скидка на все виды имплантации и зубных коронок", "Имплантация и коронки", title)
+        title = re.sub(r"^(?:Скидка \d+% на|Скидка на|На)\s+(?:все виды\s+)?", "", re.sub(r"\s+со скидкой$", "", title)); title = title[:1].upper() + title[1:]
         end = dt.date(*map(int, reversed(when[-10:].split(".")))) if when.startswith("Дей") else None
         out.append(deal(dict(name="32top"), dict(url="https://www.32top.kz/astana/discount/", date=today, photo=None), kind="service", cat="health", sub="dent", city="Астана", title=title,
                         shop=brand.title() if brand.isupper() else brand, addr=addr, text="", price=price, old=old, badge=f"−{round(100 - price * 100 / old)}%" if price else f"−{pc[1]}%",
