@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T22:58+05:00",
+ "updated": "2026-12-23T23:01+05:00",
  "sources": [
   {
    "name": "Скидки и акции Астаны",
@@ -2265,6 +2265,27 @@
    "city": "Астана",
    "end": null,
    "promo": null,
+   "old": 2250,
+   "photo": "https://foodsave.kz/_next/image?url=https%3A%2F%2Ffoodsave.kz%2Fuploads%2Fproducts%2Fca42d085e97ac98de973ef48ecb4f5d471447c349ae2480c5438f19ed6abe40a.jpg&w=3840&q=75",
+   "title": "Бокс №4",
+   "shop": "Royalty Coffee",
+   "addr": "Улица Сыганак, 3",
+   "price": 1125,
+   "badge": "−50%",
+   "text": "Осталось 1 шт.",
+   "source": "FoodSave",
+   "url": "https://foodsave.kz/restaurant/7",
+   "posted": "2026-12-23",
+   "id": "e6d0c54d9c",
+   "first": "2026-12-23",
+   "img": "img/e6d0c54d9c.jpg"
+  },
+  {
+   "kind": "product",
+   "cat": "food",
+   "city": "Астана",
+   "end": null,
+   "promo": null,
    "old": 2500,
    "photo": "https://foodsave.kz/_next/image?url=https%3A%2F%2Ffoodsave.kz%2Fuploads%2Fproducts%2Fca42d085e97ac98de973ef48ecb4f5d471447c349ae2480c5438f19ed6abe40a.jpg&w=3840&q=75",
    "title": "Бокс №3",
@@ -2447,27 +2468,6 @@
    "id": "7e6b22d109",
    "first": "2026-12-23",
    "img": "img/7e6b22d109.jpg"
-  },
-  {
-   "kind": "product",
-   "cat": "food",
-   "city": "Астана",
-   "end": null,
-   "promo": null,
-   "old": 1600,
-   "photo": "https://foodsave.kz/_next/image?url=https%3A%2F%2Ffoodsave.kz%2Fuploads%2Fproducts%2F793531a8473785551b871706123592886f8e97ed8fb952e63addc25d3e1d642d.jpg&w=3840&q=75",
-   "title": "Грушевый тарт (мини)",
-   "shop": "Pate",
-   "addr": "Улица Достык, 8",
-   "price": 960,
-   "badge": "−40%",
-   "text": "Осталось 1 шт.",
-   "source": "FoodSave",
-   "url": "https://foodsave.kz/restaurant/28",
-   "posted": "2026-12-23",
-   "id": "bef311caca",
-   "first": "2026-12-23",
-   "img": "img/bef311caca.jpg"
   }
  ]
 }
