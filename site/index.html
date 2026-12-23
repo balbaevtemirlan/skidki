@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Скидки Астаны</title>
+<meta name="description" content="Живые скидки и акции Астаны. Обновляется утром и вечером.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ценник"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#12161c" media="(prefers-color-scheme:dark)">
+<style>
+@font-face{font-family:Tag;font-weight:900;font-display:swap;src:url(fonts/tag-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Tag;font-weight:900;font-display:swap;src:url(fonts/tag-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Golos;font-weight:400 900;font-display:swap;src:url(fonts/text-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Golos;font-weight:400 900;font-display:swap;src:url(fonts/text-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+:root{--bg:#eef1f4;--card:#fff;--ink:#141a22;--mut:#5b6674;--line:#d9dfe6;--tag:#ffd60a;--tagink:#16130a;--red:#c8102e;--chip:#fff;--on:#141a22;--onink:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#eef2f6;--mut:#98a4b3;--line:#2b3340;--red:#ff7a85;--chip:#1b212a;--on:#eef2f6;--onink:#12161c;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 Golos,-apple-system,system-ui,sans-serif;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.w{max-width:680px;margin:0 auto;padding:0 16px}
+header.w{padding-top:calc(20px + env(safe-area-inset-top))}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{margin:0;font:900 46px/.86 Tag,"Arial Narrow",sans-serif;letter-spacing:-.01em}
+#upd{color:var(--mut);font-size:13px;text-align:right}
+#upd.old{color:var(--red);font-weight:600}
+input{width:100%;height:46px;margin-top:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;padding:0 14px}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 0 10px;margin-top:calc(2px - env(safe-area-inset-top))}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px max(16px,calc((100vw - 648px)/2))}.row::-webkit-scrollbar{display:none}
+.row button{flex:none;min-height:40px;border:1px solid var(--line);background:var(--chip);border-radius:10px;padding:0 13px;font-weight:500;font-size:15px;white-space:nowrap}
+.row button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+.tabs{margin-top:2px}.tabs button{border:0;background:none;border-radius:0;padding:0 2px;margin-right:12px;color:var(--mut);border-bottom:3px solid transparent}
+.tabs button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--tag);font-weight:600}
+.card{display:grid;grid-template-columns:104px minmax(0,1fr) 44px;background:var(--card);border-radius:12px;margin-top:10px;overflow:hidden}
+.tag{background:var(--tag);color:var(--tagink);display:flex;flex-direction:column;justify-content:center;padding:12px 8px 12px 12px;font-family:Tag,"Arial Narrow",sans-serif;font-weight:900;line-height:.9}
+.tag small{font-size:20px;font-weight:900;margin-bottom:2px}.tag b{font-size:44px;font-weight:900;letter-spacing:-.02em}.tag b.m{font-size:33px}.tag b.s{font-size:27px}
+.body{padding:12px 4px 12px 14px}
+h2{margin:0;font-size:17px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+.body p{margin:4px 0 0;font-size:15px;color:var(--mut);overflow-wrap:anywhere}
+.price{margin-top:6px;font-weight:600}.price s{color:var(--mut);font-weight:400;margin-left:6px}
+.meta{margin-top:8px;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:3px 12px}.meta .hot{color:var(--red);font-weight:600}
+.act{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:6px}
+.act a{color:inherit;font-weight:600;font-size:15px;text-underline-offset:3px;padding:8px 0}
+.promo{border:1.5px dashed var(--mut);background:none;border-radius:8px;min-height:38px;padding:0 10px;font-weight:600;font-size:15px}
+.fav{border:0;background:none;width:44px;height:48px;padding:0;display:grid;place-items:center}
+.fav svg{width:22px;fill:none;stroke:var(--mut);stroke-width:1.8}.fav[aria-pressed=true] svg{fill:var(--red);stroke:var(--red)}
+.empty{padding:44px 0;text-align:center;color:var(--mut)}
+#ios{background:var(--card);border-radius:12px;padding:12px 6px 12px 14px;margin-top:14px;display:flex;gap:8px;font-size:15px;justify-content:space-between;align-items:flex-start}
+#ios span{min-width:0}#ios button{flex:none;padding:0 8px;border:0;background:none;min-width:44px;min-height:32px;font-weight:600;color:var(--mut)}
+footer{margin-top:28px;font-size:14px;color:var(--mut)}footer a{color:inherit}
+@media(max-width:350px){.card{grid-template-columns:88px minmax(0,1fr) 40px}.tag b{font-size:36px}}
+</style></head><body>
+<header class="w"><div class="top"><h1>Скидки<br>Астаны</h1><div id="upd" role="status">Загружаю…</div></div>
+<div id="ios" hidden><span><b>Поставьте на главный экран.</b> В Safari нажмите «Поделиться», затем «На экран Домой».</span><button id="iosx">Скрыть</button></div>
+<input id="q" type="search" placeholder="Кофе, наушники, Дубай…" aria-label="Поиск по скидкам" autocomplete="off"></header>
+<nav aria-label="Фильтры"><div class="row" id="cats"></div><div class="row tabs" id="tabs"></div></nav>
+<main class="w" id="list"></main>
+<footer class="w"><p>Акции собираются автоматически из открытых источников. Условия перед покупкой проверяйте у продавца.</p><p id="src"></p></footer>
+<script>
+const CATS={all:'Все',food:'Еда и кафе',market:'Продукты',clothes:'Одежда',beauty:'Красота',tech:'Техника',travel:'Туры и билеты',fun:'Развлечения',kids:'Детям',home:'Дом',other:'Другое'};
+const TABS={all:'Все',new:'Новые',soon:'Скоро закончатся',fav:'Избранное'};
+const $=i=>document.getElementById(i),DAY=864e5;let data={deals:[],sources:[]},cat='all',tab='all';
+let fav=new Set();try{fav=new Set(JSON.parse(localStorage.fav||'[]'))}catch(e){}
+const today=()=>new Date(new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Almaty'}));
+const left=d=>Math.round((new Date(d.end)-today())/DAY),age=d=>Math.round((today()-new Date(d.first))/DAY);
+const dm=s=>new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'}),num=n=>n.toLocaleString('ru-RU');
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const flight=d=>d.title.startsWith('Астана ');
+const live=()=>data.deals.filter(d=>!d.end||left(d)>=0);
+function pass(d,noCat){if(!noCat&&cat!='all'&&d.cat!=cat)return 0;const q=$('q').value.trim().toLowerCase();
+ if(q&&!(d.title+' '+d.text+' '+CATS[d.cat]+' '+(d.promo||'')).toLowerCase().includes(q))return 0;
+ if(tab=='new')return age(d)<=1;if(tab=='soon')return d.end&&!flight(d)&&left(d)<=7;if(tab=='fav')return fav.has(d.id);return 1}
+function card(d){const c=el('article','card'),t=el('div','tag'),m=d.badge.match(/^(до|от) (.+)$/);if(m)t.append(el('small','',m[1]));
+ const v=(m?m[2]:d.badge).replace(/ (?=[\d₸])/g,'\u00a0');t.append(el('b',v.length>9||/^[А-Яа-я]{6}/.test(v)?'s':v.length>4?'m':'',v));
+ const b=el('div','body');b.append(el('h2','',d.title));if(d.text)b.append(el('p','',d.text));
+ if(d.old){const p=el('div','price',num(d.price)+' ₸');p.append(el('s','',num(d.old)+' ₸'));b.append(p)}
+ const i=el('div','meta');let w='Срок не указан';
+ if(flight(d)||d.checked)w='Цена на '+dm(d.posted);else if(d.end)w=left(d)==0?'Последний день':left(d)==1?'До завтра':'До '+dm(d.end);
+ i.append(el('span',d.end&&!flight(d)&&left(d)<=2?'hot':'',w),el('span','',d.city=='Астана'?'Астана':'Весь Казахстан'));if(age(d)<=0)i.append(el('span','','Сегодня'));b.append(i);
+ const a=el('div','act');if(d.promo){const p=el('button','promo',d.promo);p.setAttribute('aria-label','Скопировать промокод '+d.promo);
+  p.onclick=async()=>{try{await navigator.clipboard.writeText(d.promo);p.textContent='Скопировано'}catch(e){p.textContent=d.promo+' (не скопировалось)'}setTimeout(()=>p.textContent=d.promo,1500)};a.append(p)}
+ const l=el('a','','Условия');l.href=d.url;l.target='_blank';l.rel='noopener';l.setAttribute('aria-label','Условия: '+d.title);a.append(l);b.append(a);
+ const f=el('button','fav');f.setAttribute('aria-pressed',fav.has(d.id));f.setAttribute('aria-label','В избранное: '+d.title);
+ f.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.3 12.7a4.9 4.9 0 0 1 7-6.9l.7.7.7-.7a4.9 4.9 0 0 1 7 6.9z"/></svg>';
+ f.onclick=()=>{fav.has(d.id)?fav.delete(d.id):fav.add(d.id);try{localStorage.fav=JSON.stringify([...fav])}catch(e){}f.setAttribute('aria-pressed',fav.has(d.id));if(tab=='fav')draw()};
+ c.append(t,b,f);return c}
+function mix(a){const g={},o=[];a.forEach(d=>(g[d.cat]=g[d.cat]||[]).push(d));const k=Object.keys(CATS).filter(x=>g[x]);while(o.length<a.length)k.forEach(x=>g[x].length&&o.push(g[x].shift()));return o}
+function draw(){const all=live();
+ $('cats').replaceChildren(...Object.keys(CATS).filter(k=>k=='all'||all.some(d=>d.cat==k)).map(k=>{const b=el('button','',CATS[k]);b.setAttribute('aria-pressed',k==cat);b.onclick=()=>{cat=k;const x=$('cats').scrollLeft;draw();$('cats').scrollLeft=x};return b}));
+ $('tabs').replaceChildren(...Object.keys(TABS).map(k=>{const b=el('button','',TABS[k]);b.setAttribute('aria-pressed',k==tab);b.onclick=()=>{tab=k;draw()};return b}));
+ let r=all.filter(d=>pass(d));if(tab=='soon')r.sort((a,b)=>left(a)-left(b));else if(cat=='all'&&!$('q').value)r=mix(r);
+ $('list').replaceChildren(...(r.length?r.map(card):[el('div','empty',tab=='fav'?'Нажмите на сердечко у скидки, и она появится здесь.':'По этому фильтру сейчас ничего нет. Попробуйте другую категорию.')]))}
+async function load(){try{data=window.DEALS||await fetch('deals.json?'+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+ const u=new Date(data.updated),h=(Date.now()-u)/36e5;$('upd').className=h>30?'old':'';
+ $('upd').textContent=(h>30?'Давно не обновлялось: ':'Обновлено ')+u.toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Almaty'});
+ $('src').replaceChildren('Источники: ',...data.sources.flatMap((s,i)=>{const a=el('a','',s.name);a.href=s.url;a.target='_blank';a.rel='noopener';return i?[', ',a]:[a]}),'.');draw()}
+ catch(e){if(!data.deals.length){$('upd').textContent='Нет связи';$('list').replaceChildren(el('div','empty','Не получилось загрузить скидки. Проверьте интернет и откройте ещё раз.'))}}}
+$('q').oninput=draw;let last=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>18e5){last=Date.now();load()}});
+let hid;try{hid=localStorage.ioshide}catch(e){}
+if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone&&!hid&&!window.DEALS)$('ios').hidden=false;
+$('iosx').onclick=()=>{$('ios').hidden=true;try{localStorage.ioshide=1}catch(e){}};
+if('serviceWorker'in navigator&&!window.DEALS)navigator.serviceWorker.register('sw.js').catch(()=>{});
+load();
+</script></body></html>
