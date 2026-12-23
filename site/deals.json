@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T23:01+05:00",
+ "updated": "2026-12-23T23:05+05:00",
  "sources": [
   {
    "name": "Скидки и акции Астаны",
@@ -789,7 +789,7 @@
   },
   {
    "kind": "promo",
-   "cat": "fun",
+   "cat": "food",
    "city": "Казахстан",
    "end": null,
    "promo": null,
@@ -874,7 +874,7 @@
    "end": "2026-12-25",
    "promo": null,
    "old": null,
-   "photo": "https://cdn4.telesco.pe/file/F6ISBO7Td1bHvU7VUKoWQ5pSDBKz4UiIPnmX7UOxzJALZNLLkMi-ruQqU0x0JKpTZ7XYyQLAwXcyHnmf9o23paealm8v0i7af6za4asR-uXBIxwlmZYwC5PRk4bozWYP7ig2cUj_RPigyg2mrWTFTxPgq0H685s12SoThIdXXHOqIN5CgYklVCPc6ph07mLcnwPmI1SaeQRGSkVAWR05Hes-8jHu6fmBSXql46O6uZDnkjci1j2OKDG62wJ30BwXY3n3kSMV-1IxYreLjrAssW-zKgkGNFHkLK6TGMtEIx_jOPQooAc0Hsx-RxxGEOBrZCLqaA0S01RS8YPChhnRow.jpg",
+   "photo": null,
    "title": "Safir Sharm Waterfalls Resort",
    "stars": 5,
    "place": "Шарм-эль-Шейх",
@@ -887,7 +887,7 @@
    "posted": "2026-12-23",
    "id": "28324801a4",
    "first": "2026-12-23",
-   "img": "img/28324801a4.jpg"
+   "img": null
   },
   {
    "kind": "tour",
@@ -896,7 +896,7 @@
    "end": "2026-12-25",
    "promo": null,
    "old": null,
-   "photo": "https://cdn4.telesco.pe/file/F6ISBO7Td1bHvU7VUKoWQ5pSDBKz4UiIPnmX7UOxzJALZNLLkMi-ruQqU0x0JKpTZ7XYyQLAwXcyHnmf9o23paealm8v0i7af6za4asR-uXBIxwlmZYwC5PRk4bozWYP7ig2cUj_RPigyg2mrWTFTxPgq0H685s12SoThIdXXHOqIN5CgYklVCPc6ph07mLcnwPmI1SaeQRGSkVAWR05Hes-8jHu6fmBSXql46O6uZDnkjci1j2OKDG62wJ30BwXY3n3kSMV-1IxYreLjrAssW-zKgkGNFHkLK6TGMtEIx_jOPQooAc0Hsx-RxxGEOBrZCLqaA0S01RS8YPChhnRow.jpg",
+   "photo": null,
    "title": "Dreams Beach Resort",
    "stars": 5,
    "place": "Шарм-эль-Шейх",
@@ -909,7 +909,7 @@
    "posted": "2026-12-23",
    "id": "7c11d1b0da",
    "first": "2026-12-23",
-   "img": "img/7c11d1b0da.jpg"
+   "img": null
   },
   {
    "kind": "tour",
@@ -918,7 +918,7 @@
    "end": "2026-12-25",
    "promo": null,
    "old": null,
-   "photo": "https://cdn4.telesco.pe/file/F6ISBO7Td1bHvU7VUKoWQ5pSDBKz4UiIPnmX7UOxzJALZNLLkMi-ruQqU0x0JKpTZ7XYyQLAwXcyHnmf9o23paealm8v0i7af6za4asR-uXBIxwlmZYwC5PRk4bozWYP7ig2cUj_RPigyg2mrWTFTxPgq0H685s12SoThIdXXHOqIN5CgYklVCPc6ph07mLcnwPmI1SaeQRGSkVAWR05Hes-8jHu6fmBSXql46O6uZDnkjci1j2OKDG62wJ30BwXY3n3kSMV-1IxYreLjrAssW-zKgkGNFHkLK6TGMtEIx_jOPQooAc0Hsx-RxxGEOBrZCLqaA0S01RS8YPChhnRow.jpg",
+   "photo": null,
    "title": "Monte Carlo Sharm Resort",
    "stars": 5,
    "place": "Шарм-эль-Шейх",
@@ -931,7 +931,7 @@
    "posted": "2026-12-23",
    "id": "429a8b8c28",
    "first": "2026-12-23",
-   "img": "img/429a8b8c28.jpg"
+   "img": null
   },
   {
    "kind": "tour",
@@ -940,7 +940,7 @@
    "end": "2026-12-25",
    "promo": null,
    "old": null,
-   "photo": "https://cdn4.telesco.pe/file/F6ISBO7Td1bHvU7VUKoWQ5pSDBKz4UiIPnmX7UOxzJALZNLLkMi-ruQqU0x0JKpTZ7XYyQLAwXcyHnmf9o23paealm8v0i7af6za4asR-uXBIxwlmZYwC5PRk4bozWYP7ig2cUj_RPigyg2mrWTFTxPgq0H685s12SoThIdXXHOqIN5CgYklVCPc6ph07mLcnwPmI1SaeQRGSkVAWR05Hes-8jHu6fmBSXql46O6uZDnkjci1j2OKDG62wJ30BwXY3n3kSMV-1IxYreLjrAssW-zKgkGNFHkLK6TGMtEIx_jOPQooAc0Hsx-RxxGEOBrZCLqaA0S01RS8YPChhnRow.jpg",
+   "photo": null,
    "title": "Grand Rotana Resort",
    "stars": 5,
    "place": "Шарм-эль-Шейх",
@@ -953,7 +953,7 @@
    "posted": "2026-12-23",
    "id": "03105c4947",
    "first": "2026-12-23",
-   "img": "img/03105c4947.jpg"
+   "img": null
   },
   {
    "kind": "country",
@@ -1419,7 +1419,7 @@
    "end": "2026-12-25",
    "promo": null,
    "old": null,
-   "photo": "https://cdn4.telesco.pe/file/dReXYLqasQHQe26knipJakXvto9iDIvRBnbHVjN2uCuIpEIhJgCT29FY5Fm0aRXJ2aCBToWelsM53Mma4zYS4Z3GEV9ezz0mft5xVa6JYU7axo44pS0Wbz7yBpmnq3upaICo3_nn8GeHptjL3aH6JT1XspvcPyxXT7jS8F5vQHpGYbL99QQoDOHMhhMmo1EiXhFou6GC0EeE1uaHTaim-0FP0xGO6Noc1nu1kbvWlQPUbk9nEkrDkjenQvblQx3QCcIcpG4WcRetmTVp14A1lyNC6feUTX_g0-Lsp3eDVWp7HzlbbNmkmd-wzEizkAaaDw3ORUYS_mSB0DkGLU_eeg.jpg",
+   "photo": null,
    "title": "Xen Pool Access",
    "stars": 4,
    "place": "Пхукет",
@@ -1432,7 +1432,7 @@
    "posted": "2026-12-21",
    "id": "345011e0ec",
    "first": "2026-12-21",
-   "img": "img/345011e0ec.jpg"
+   "img": null
   },
   {
    "kind": "tour",
@@ -1441,7 +1441,7 @@
    "end": "2026-12-25",
    "promo": null,
    "old": null,
-   "photo": "https://cdn4.telesco.pe/file/dReXYLqasQHQe26knipJakXvto9iDIvRBnbHVjN2uCuIpEIhJgCT29FY5Fm0aRXJ2aCBToWelsM53Mma4zYS4Z3GEV9ezz0mft5xVa6JYU7axo44pS0Wbz7yBpmnq3upaICo3_nn8GeHptjL3aH6JT1XspvcPyxXT7jS8F5vQHpGYbL99QQoDOHMhhMmo1EiXhFou6GC0EeE1uaHTaim-0FP0xGO6Noc1nu1kbvWlQPUbk9nEkrDkjenQvblQx3QCcIcpG4WcRetmTVp14A1lyNC6feUTX_g0-Lsp3eDVWp7HzlbbNmkmd-wzEizkAaaDw3ORUYS_mSB0DkGLU_eeg.jpg",
+   "photo": null,
    "title": "Lalynn Resort & Villas",
    "stars": 5,
    "place": "Пхукет",
@@ -1454,7 +1454,7 @@
    "posted": "2026-12-21",
    "id": "2716021f45",
    "first": "2026-12-21",
-   "img": "img/2716021f45.jpg"
+   "img": null
   },
   {
    "kind": "tour",
@@ -1463,7 +1463,7 @@
    "end": "2026-12-25",
    "promo": null,
    "old": null,
-   "photo": "https://cdn4.telesco.pe/file/dReXYLqasQHQe26knipJakXvto9iDIvRBnbHVjN2uCuIpEIhJgCT29FY5Fm0aRXJ2aCBToWelsM53Mma4zYS4Z3GEV9ezz0mft5xVa6JYU7axo44pS0Wbz7yBpmnq3upaICo3_nn8GeHptjL3aH6JT1XspvcPyxXT7jS8F5vQHpGYbL99QQoDOHMhhMmo1EiXhFou6GC0EeE1uaHTaim-0FP0xGO6Noc1nu1kbvWlQPUbk9nEkrDkjenQvblQx3QCcIcpG4WcRetmTVp14A1lyNC6feUTX_g0-Lsp3eDVWp7HzlbbNmkmd-wzEizkAaaDw3ORUYS_mSB0DkGLU_eeg.jpg",
+   "photo": null,
    "title": "Phuket La Siesta",
    "stars": 4,
    "place": "Пхукет",
@@ -1476,7 +1476,7 @@
    "posted": "2026-12-21",
    "id": "e3a9b23506",
    "first": "2026-12-21",
-   "img": "img/e3a9b23506.jpg"
+   "img": null
   },
   {
    "kind": "tour",
@@ -1485,7 +1485,7 @@
    "end": "2026-12-25",
    "promo": null,
    "old": null,
-   "photo": "https://cdn4.telesco.pe/file/dReXYLqasQHQe26knipJakXvto9iDIvRBnbHVjN2uCuIpEIhJgCT29FY5Fm0aRXJ2aCBToWelsM53Mma4zYS4Z3GEV9ezz0mft5xVa6JYU7axo44pS0Wbz7yBpmnq3upaICo3_nn8GeHptjL3aH6JT1XspvcPyxXT7jS8F5vQHpGYbL99QQoDOHMhhMmo1EiXhFou6GC0EeE1uaHTaim-0FP0xGO6Noc1nu1kbvWlQPUbk9nEkrDkjenQvblQx3QCcIcpG4WcRetmTVp14A1lyNC6feUTX_g0-Lsp3eDVWp7HzlbbNmkmd-wzEizkAaaDw3ORUYS_mSB0DkGLU_eeg.jpg",
+   "photo": null,
    "title": "Bandara Pool Villas",
    "stars": 4,
    "place": "Пхукет",
@@ -1498,7 +1498,7 @@
    "posted": "2026-12-21",
    "id": "5adc36059a",
    "first": "2026-12-21",
-   "img": "img/5adc36059a.jpg"
+   "img": null
   },
   {
    "kind": "country",
@@ -2311,7 +2311,7 @@
    "photo": "https://foodsave.kz/_next/image?url=https%3A%2F%2Ffoodsave.kz%2Fuploads%2Fproducts%2F230a276e7cf2879b4d676dd70f5baa6cb78dc9c2fb7b53142213e20412239c68.jpg&w=3840&q=75",
    "title": "Бокс №1",
    "shop": "Royalty Coffee",
-   "addr": "ТЦ Жаннур​ Проспект Абая, 48​1 этаж",
+   "addr": "ТЦ Жаннур, Проспект Абая, 48, 1 этаж",
    "price": 1555,
    "badge": "−50%",
    "text": "Осталось 1 шт.",
@@ -2332,7 +2332,7 @@
    "photo": "https://foodsave.kz/_next/image?url=https%3A%2F%2Ffoodsave.kz%2Fuploads%2Fproducts%2F39792d80ad4b1d9db9c9622f0a54bb8e9275050c349fb1a9c88c3820957ace52.jpg&w=3840&q=75",
    "title": "Бокс №2",
    "shop": "Royalty Coffee",
-   "addr": "Проспект Республики, 45​, 1 этаж",
+   "addr": "Проспект Республики, 45, 1 этаж",
    "price": 1275,
    "badge": "−50%",
    "text": "Осталось 1 шт.",
@@ -2353,7 +2353,7 @@
    "photo": "https://foodsave.kz/_next/image?url=https%3A%2F%2Ffoodsave.kz%2Fuploads%2Fproducts%2F39792d80ad4b1d9db9c9622f0a54bb8e9275050c349fb1a9c88c3820957ace52.jpg&w=3840&q=75",
    "title": "Бокс №1",
    "shop": "Royalty Coffee",
-   "addr": "Проспект Республики, 45​, 1 этаж",
+   "addr": "Проспект Республики, 45, 1 этаж",
    "price": 1410,
    "badge": "−50%",
    "text": "Осталось 1 шт.",
