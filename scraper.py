@@ -38,6 +38,7 @@ JUNK = r"розыгрыш|разыгр|выигр|кредит|ипотек|де
 
 CATS = [  # порядок важен: первое совпадение
     ("travel", r"авиа|билет\w* (?:в|на) (?:дубай|стамбул)|\bтур(?:ы|ов|а)?\b|flyarystan|air astana|отел|курорт|booking|tickets\.kz|travel|путев|аэропорт|жд билет"),
+    ("food", r"\bkfc\b|dodo|додо|ресторан|кофейн"),
     ("fun", r"кино|kinopark|театр|концерт|аквапарк|батут|боулинг|музе|квест|каток|фильм"),
     ("market", r"magnum|магнум|\bsmall\b|\bspar\b|анвар|galmart|лавк|arbuz|арбуз|супермаркет|продукт|fix price"),
     ("food", r"кофе|coffee|espresso|\bcafe|кафе|ресторан|пицц|pizza|бургер|burger|донер|doner|суши|рамен|лапш|хинкал|плов|люля|\bkfc\b|\bwolt\b|\bglovo\b|еда|десерт|gelato|чай|bubble|бабл|какао|drinkit|завтрак|стейк|\bsf\b|\bbao\b|блюд"),
@@ -183,6 +184,7 @@ def item_deal(src, post, raw, header=""):
     text = re.sub(r"\s*\*\s*", " ", text)
     if len(title) > 45 and (b := next((n for n, rx in BRANDS if re.search(rx, raw, re.I)), None)):
         title, text = b, norm_money(" ".join([head] + body))
+    text = re.sub(r"\s*(?:Условия акции|Подробности|Адреса):[\s.]*$", "", text)
     text = re.sub(r"^Если .{5,90}?, то (?:можно )?", "", text)
     text = text[:1].upper() + text[1:]
     end = find_end(raw, post["date"])
@@ -300,7 +302,7 @@ def parse_kaztour(src, post):
     for l in t.split("\n"):
         x = re.match(r"^\W*([A-Z][\w&' -]{6,60}?)(?: (\d)★)?(?: · ([^—]+?))? — от ([\d ]{6,}) ₸\s*$", l)
         if x and not re.search("детей|ребён", l):
-            out.append(deal(src, post, kind="tour", cat="travel", city="Астана", title=x[1].strip(), stars=int(x[2] or (5 if "отели 5★" in head else 0)), place=m[1],
+            out.append(deal(src, post, kind="tour", cat="travel", city="Астана", photo=None, title=x[1].strip(), stars=int(x[2] or (5 if "отели 5★" in head else 0)), place=m[1],
                             text=(x[3] or ("Всё включено" if "All Inclusive" in head else "")).strip().capitalize(), when=f"{w[1]} {w[2]}" + (f", {n0[1]} ноч." if n0 else ""),
                             price=money(x[4]), badge="Тур", end=day, key="tour|" + x[1] + str(day)))
         if re.search("семь[её]й|один реб", l): break      # дальше цены не на двоих
@@ -369,7 +371,7 @@ def parse_foodsave(html, today):
         for i in (j.get("itemListElement") or []) if isinstance(j, dict) else []:
             it = i.get("item") if isinstance(i, dict) else None
             if isinstance(it, dict) and it.get("name"):
-                stores[norm(it["name"])] = (it.get("url"), (it.get("address") or {}).get("streetAddress", "").strip("\u200b "), it.get("image"))
+                stores[norm(it["name"])] = (it.get("url"), (it.get("address") or {}).get("streetAddress", ""), it.get("image"))
     for art in soup.select("article"):
         s = [x.translate(NBSP) for x in strings(art)]; text = re.sub(r"\|\s*₸", " ₸", "|".join(s))
         prices = [money(x) for x in re.findall(r"(\d[\d ]*) ₸", text)]
@@ -379,6 +381,7 @@ def parse_foodsave(html, today):
         if len(names) < 2: continue
         title, shop = names[-1], " ".join(names[:-1])
         url, addr, simg = stores.get(norm(shop), (None, "", None))
+        addr = ", ".join(x for x in (y.strip(" ,") for y in addr.split("\u200b")) if x)
         img = art.find("img"); u = img.get("src") if img else None
         if not u or u.startswith("data:"): u = simg
         left = re.search(r"(\d+)\|? ?шт", text)
