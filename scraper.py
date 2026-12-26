@@ -361,8 +361,9 @@ WEB = [dict(name="Wolt", url="https://wolt.com/ru/kaz/nur-sultan"), dict(name="F
        dict(name="Europharma", url="https://ast.europharma.kz/catalog?segment=special", pages=9),
        dict(name="Олимп", url="https://kdlolymp.kz/promotions"), dict(name="Invivo", url="https://invivo.kz/ru/astana/"),
        dict(name="32top", url="https://www.32top.kz/astana/discount/"),
-       dict(name="Intertop", url="https://intertop.kz/ru-kz/shopping/catalog/women/", site="https://intertop.kz/ru-kz/deals/"),
-       dict(name="Qazaq Republic", url="https://qazaqrepublic.com/ru/shop?filter%5BonSale%5D=true", pages=4),
+       dict(name="Kimex", url="https://kimex.kz/catalog/zhenskoe/sale/"),
+       dict(name="Decathlon", url="https://decathlon.kz/collections/rasprodazha-zhenshiny/products.json?limit=250", site="https://decathlon.kz/collections/rasprodazha-zhenshiny"),
+       dict(name="Qazaq Republic", url="https://qazaqrepublic.com/ru/shop?filter%5BonSale%5D=true"),
        dict(name="Asia Park", url="https://astana.asiapark.kz/ru/"), dict(name="Хан Шатыр", url="https://www.khanshatyr.com/ru/news")]
 def strings(el): return [s for s in (x.strip() for x in el.stripped_strings) if s]
 
@@ -536,70 +537,67 @@ def parse_32top(html, today):
                         end=end, key="32top|" + clinic + lines[0]))
     return out[:16]
 
-# полка на сайте: разделы распродажи Intertop и сколько товаров брать
-WEAR = [("outer", ("down-parka", "jackets", "overcoats-and-raincoats"), 10), ("boots", ("boots-and-ankle-boots",), 8), ("sneakers", ("sneakers", "gumshoes"), 8),
-        ("warm", ("sweaters-and-sweaters", "sweaters-and-cardigans", "hats"), 8), ("base", ("jeans", "pants", "t-shirts", "dress"), 10), ("bags", ("bags-and-clutches", "backpacks"), 6)]
-INTERTOP = "https://intertop.kz/ru-kz/deals/"
+QR_SHELF = {"vverh": "outer", "golovnoy-ubor": "warm", "hudi": "warm", "svitshot": "warm", "sumka": "bags"}
+def wear_shelf(t):
+    return next((k for k, rx in (("outer", r"куртк|пухов|пальто|парка|плащ|жилет|дублен|бомбер|шуба|тренч"), ("sneakers", r"кроссов|кеды|слипон"), ("boots", r"ботин|сапог|ботильон|туфл|лофер|балет|угги|босонож|сандал|обувь|мокасин|полусапо|челси|дутик|валенк"),
+        ("bags", r"сумк|рюкзак|клатч|портфель|шоппер"), ("warm", r"свитер|джемпер|худи|толстовк|свитшот|кардиган|водолазк|пуловер|флис|шапк|шарф|варежк|перчатк")) if re.search(rx, t, re.I)), "base")
 
-def intertop_cards(html):
-    """Карточки распродажи. Товары с доставкой из-за границы не берём."""
-    pid = lambda a: re.search(r"/product/[^/?]*?(\d+)/", a.get("href", ""))
-    ids = lambda b: {m[1] for a in b.find_all("a", href=True) if (m := pid(a))}
+def top_wear(items, per_shelf=6, per_word=3):
+    """Самые большие скидки, но не десять одинаковых вещей подряд."""
+    n, res = {}, []
+    for x in sorted(items, key=lambda x: x["price"] / x["old"]):
+        w, k = x["title"].lower().split()[0], x["sub"]
+        if x["price"] > x["old"] * .8 or n.get(k, 0) >= per_shelf or n.get((w, x["who"]), 0) >= per_word or n.get(x["title"].lower()): continue
+        n[k] = n.get(k, 0) + 1; n[w, x["who"]] = n.get((w, x["who"]), 0) + 1; n[x["title"].lower()] = 1; res.append(x)
+    return res
+
+def wear_deals(name, items, today):
+    return [deal(dict(name=name), dict(url=x["url"], date=today, photo=x["photo"]), kind="product", cat="clothes", sub=x["sub"], title=cut(x["title"], 80), shop=name, addr=x["who"], text="",
+                 price=x["price"], old=x["old"], badge=f"−{round(100 - x['price'] * 100 / x['old'])}%", key=name + "|" + x["url"]) for x in items]
+
+def kimex_cards(html, who):
     out = {}
-    for a in BeautifulSoup(html, "html.parser").find_all("a", href=True):
-        m, box = pid(a), a
-        if not m or m[1] in out: continue
-        while box.parent and len(ids(box.parent)) == 1: box = box.parent
-        text = re.sub(r"₸\s*\|\s*", "₸ ", "|".join(strings(box)).translate(NBSP))
-        prices = [money(x) for x in re.findall(r"₸ ?(\d[\d ]*)", text)][:2]
-        names = [n for x in box.find_all("a", href=True) if pid(x) and (n := strings(x)) and "Фото" not in " ".join(n) and not re.search(r"[₸%]", " ".join(n))]
-        if len(prices) < 2 or min(prices) >= max(prices) * .92 or not names or "Доставка из" in text: continue
-        name = names[-1]
-        brand, what = (name[0], " ".join(name[1:])) if len(name) > 1 else ("", name[0])
-        what = re.sub(r"\s+(?:lifestyle|аутдор)\b", "", what)
-        out[m[1]] = dict(url=urljoin(INTERTOP, a["href"].split("?")[0]), title=clean(f"{what} {brand}"), price=min(prices), old=max(prices))
+    for pr in BeautifulSoup(html, "html.parser").select(".card__price"):
+        old, now = [e for e in pr.select(".card__price--old") if "none" not in e.get("style", "")], pr.select_one(".price-current")
+        if not old or not now or not re.search(r"\d", now.get_text()): continue
+        box = pr
+        while box.parent and len(box.parent.select(".card__price")) == 1: box = box.parent
+        a = next((x for x in box.find_all("a", href=True) if x["href"].startswith("/catalog/")), None)
+        js = " ".join(x.get_text() for x in box.find_all("script")); nm = re.search(r"'PRODUCT':\{'ID':'\d+','NAME':'([^']+)'", js); im = re.search(r"/upload/[^'\"\s)]+?\.(?:webp|jpe?g|png)", str(box))
+        name = nm[1] if nm else next((i.get("alt") or i.get("title") for i in box.find_all("img") if i.get("alt") or i.get("title")), a.get_text(" ", strip=True) if a else "")
+        name = re.sub(r"\s*фото №.*$", "", name).split("/")[-1].strip()        # «аяқ киім/угги Tamaris фото № 1 интернет-магазин»
+        if not a or len(name) < 4: continue
+        u = urljoin("https://kimex.kz", a["href"].split("?")[0])
+        out[u] = dict(url=u, title=clean(name[:1].upper() + name[1:]), price=money(now.get_text()), old=money(old[0].get_text()), photo=im and urljoin("https://kimex.kz", im[0]), who=who, sub=wear_shelf(name))
     return list(out.values())
 
-def parse_intertop(html, today, get):
-    # номер распродажи меняется: ищем живую по баннерам, запасной вариант - известная
-    found = [a["href"] for a in BeautifulSoup(html, "html.parser").find_all("a", href=re.compile(r"/deals/\d+/?$"))
-             if re.search("распродажа", a.get_text(" ") + " ".join(i.get("alt") or "" for i in a.find_all("img")), re.I)]
-    sales, base = list(dict.fromkeys(re.search(r"/deals/(\d+)", h)[1] for h in found if "/deals/" in h)) + ["54090"], None
-    def page(u):
-        time.sleep(.5)
-        try: return intertop_cards(get(u))
-        except Exception as e: print("intertop:", u, repr(e)[:90]); return []
-    for n in dict.fromkeys(sales):
-        if page(f"{INTERTOP}{n}/sneakers/"): base = f"{INTERTOP}{n}/"; break
-    if not base: return []
-    out, used = [], set()
-    for shelf_, slugs, limit in WEAR:
-        pool = []
-        for sl in slugs:
-            cards = page(base + sl + "/")
-            if len(cards) < 6: cards += page(f"{base}{sl}/?page=2")
-            seen, best = {}, []
-            for c in sorted(cards, key=lambda c: c["price"] / c["old"]):    # одна модель в пяти цветах - берём одну
-                k = c["title"].lower(); seen[k] = seen.get(k, 0) + 1
-                if seen[k] == 1: best.append(c)
-            pool.append(best)
-        pick = [c for row in __import__("itertools").zip_longest(*pool) for c in row if c and c["url"] not in used][:limit]
-        for c in pick:
-            used.add(c["url"]); photo, who = None, ""
-            try:
-                time.sleep(.4); og = BeautifulSoup(get(c["url"]), "html.parser")
-                tag = lambda p: (t.get("content") or "") if (t := og.find("meta", property=p) or og.find("meta", attrs={"name": p})) else ""
-                photo = tag("og:image") or None
-                if m := re.search(r"для (женщин|мужчин|детей|девочек|мальчиков)", tag("og:title")): who = m[0]
-            except Exception as e: print("intertop фото:", c["url"], repr(e)[:80])
-            out.append(deal(dict(name="Intertop"), dict(url=c["url"], date=today, photo=photo), kind="product", cat="clothes", sub=shelf_, title=cut(c["title"], 80), shop="Intertop",
-                            addr=who, text="", price=c["price"], old=c["old"], badge=f"−{round(100 - c['price'] * 100 / c['old'])}%", key="intertop|" + c["url"]))
-    return out
+def parse_kimex(html, today, get):
+    items = kimex_cards(html, "для женщин")
+    for u, who in (("zhenskoe/sale/?PAGEN_1=2", "для женщин"), ("muzhskoe/sale/", "для мужчин"), ("muzhskoe/sale/?PAGEN_1=2", "для мужчин")):
+        try: time.sleep(1); items += kimex_cards(get("https://kimex.kz/catalog/" + u), who)
+        except Exception as e: print("kimex:", u, repr(e)[:80])
+    return wear_deals("Kimex", top_wear(items, 6, 5), today)
 
-QR_SHELF = {"vverh": "outer", "golovnoy-ubor": "warm", "hudi": "warm", "svitshot": "warm", "sumka": "bags"}
+def parse_decathlon(text, today, get):
+    pages = [(text, "для женщин")]
+    for h, who in (("rasprodazha-muzhskie", "для мужчин"), ("rasprodazha-deti", "детям")):
+        try: time.sleep(1); pages.append((get(f"https://decathlon.kz/collections/{h}/products.json?limit=250"), who))
+        except Exception as e: print("decathlon:", h, repr(e)[:80])
+    items = {}
+    for t, who in pages:
+        for p in json.loads(t).get("products", []):
+            v = [(float(x["price"]), float(x["compare_at_price"] or 0)) for x in p["variants"] if x.get("available")]     # только то, что есть в наличии
+            if not v or v[0][1] <= v[0][0] or not re.search(r"[а-я]{4}", p["title"], re.I) or re.search(r"чехол|ремень для|мяч", p["title"], re.I): continue
+            u = "https://decathlon.kz/products/" + p["handle"]; name = p["title"].capitalize() if p["title"].isupper() else p["title"]
+            items.setdefault(u, dict(url=u, title=clean(name), price=int(v[0][0]), old=int(v[0][1]), photo=p["images"][0]["src"] if p["images"] else None, who=who, sub=wear_shelf(name + " " + (p.get("product_type") or ""))))
+    return wear_deals("Decathlon", top_wear(items.values()), today)
+
 def parse_qazaq(html, today, get):
     """Qazaq Republic: магазины есть в MEGA Silk Way и Хан Шатыре."""
     out, per = {}, {}
+    for c in ("futbolka", "rubashka", "svitshot", "hudi", "vverh", "niz"):       # на странице 20 вещей, остальное - по категориям
+        try: time.sleep(.5); html += get(f"https://qazaqrepublic.com/ru/shop/{c}?filter%5BonSale%5D=true")
+        except Exception as e: print("qazaq:", c, repr(e)[:80])
     for a in BeautifulSoup(html, "html.parser").select('a[href*="/shop/"]'):
         m = re.search(r"/shop/([\w-]+)/[^/?]+-\d+$", a["href"]); s = [x.translate(NBSP) for x in strings(a)]
         prices = [money(x) for x in re.findall(r"(\d[\d ]*)₸", re.sub(r"\|?\s*₸", "₸", "|".join(s)))]
@@ -637,7 +635,7 @@ def fetch_web(today):
     got = {}
     def get(u):
         q = requests.get(u, headers={"User-Agent": UA, "Accept-Language": "ru"}, timeout=40); q.raise_for_status(); return q.text
-    for w, parse in zip(WEB, (parse_wolt, parse_foodsave, parse_magnum, parse_europharma, parse_olymp, parse_invivo, parse_32top, parse_intertop, parse_qazaq, parse_asiapark, parse_khanshatyr)):
+    for w, parse in zip(WEB, (parse_wolt, parse_foodsave, parse_magnum, parse_europharma, parse_olymp, parse_invivo, parse_32top, parse_kimex, parse_decathlon, parse_qazaq, parse_asiapark, parse_khanshatyr)):
         try:
             rp = urllib.robotparser.RobotFileParser()
             rb = requests.get(urljoin(w["url"], "/robots.txt"), headers={"User-Agent": UA}, timeout=20)
@@ -646,7 +644,7 @@ def fetch_web(today):
             if not rp.can_fetch(UA, w["url"]): raise RuntimeError("закрыто в robots.txt")
             text = get(w["url"])
             for n in range(2, w.get("pages", 1) + 1): time.sleep(1); text += get(f"{w['url']}&page={n}")
-            got[w["name"]] = parse(text, today, get) if parse in (parse_olymp, parse_intertop, parse_qazaq) else parse(text, today)
+            got[w["name"]] = parse(text, today, get) if parse in (parse_olymp, parse_kimex, parse_decathlon, parse_qazaq) else parse(text, today)
         except Exception as e: print("сайт недоступен:", w["name"], repr(e)[:200]); got[w["name"]] = []
         print(w["name"], len(got[w["name"]]))
     return got

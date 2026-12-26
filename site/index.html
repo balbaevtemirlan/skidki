@@ -92,7 +92,7 @@ const S=[
  {id:'food',h:'Готовая еда дешевле',s:'Кофейни и пекарни отдают остатки дня. Забирать самому, количество ограничено',f:is('product',d=>d.cat=='food'),n:4,sort:hot,c:'product'},
  {id:'food',h:'Акции кафе',f:is('promo',d=>d.cat=='food'),n:4,l:promo},
  {id:'clothes',h:season()?season()+' в городе':'Распродажи в городе',s:'Торговые центры и магазины одежды',f:is('promo',d=>d.cat=='clothes'),sort:(a,b)=>!!b.mall-!!a.mall,n:3,l:promo},
- {id:'clothes',home:1,h:'Одежда и обувь',s:'Intertop и Qazaq Republic. Размер и цену в магазине уточняйте',f:is('product',d=>d.cat=='clothes'),n:8,sort:hot,c:'product'},
+ {id:'clothes',home:1,h:'Одежда и обувь',s:'Kimex, Decathlon, Qazaq Republic. Размер и цену в магазине уточняйте',f:is('product',d=>d.cat=='clothes'),n:8,sort:hot,c:'product'},
  ...Object.keys(WEAR).map(k=>({id:'clothes',tab:1,h:WEAR[k],s:k=='outer'?'Цены интернет-магазинов, в самом магазине могут отличаться':'',f:is('product',d=>d.cat=='clothes'&&d.sub==k),sort:hot,c:'product'})),
  {id:'health',h:'Анализы и чек-апы',s:'Какие анализы сдавать, решайте с врачом',f:is('service',d=>d.sub!='dent'),n:4,sort:hot,l:service},
  {id:'health',h:'Стоматологии',s:'Цены заявлены клиниками, итог назовут после осмотра',f:is('service',d=>d.sub=='dent'),n:4,sort:hot,l:service},

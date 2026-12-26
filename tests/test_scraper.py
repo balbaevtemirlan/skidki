@@ -90,27 +90,23 @@ class Web(unittest.TestCase):
           + b("Предложение ограничено", "Детское лечение", "Скидка", "20%", "Показать телефон", "Сеть стоматологий SAPA DENT (САПА ДЕНТ) на Улы Дала", "пр-т Улы Дала, д. 31") + b("Клиники, предоставляющие акции в Астане")
         d = s.parse_32top(h, self.D)
         self.assertEqual([(x["title"], x["shop"], x["price"], x["badge"], x["end"]) for x in d], [("Виниры", "Bas Dent", 95000, "−37%", None), ("Имплантация", "Ақ Маржан", 80000, "−47%", "2027-09-30"), ("Детское лечение", "Sapa Dent", None, "−20%", None)])
-    def test_intertop(self):
-        def c(i, brand, what, old, new, mark="Marketplace"):
-            u = f"/ru-kz/product/jackets-x-{i}/"
-            return f'<div><div><span>−41%</span><a href="{u}"><img alt="Фото"></a><span>{mark}</span></div><div><div><del>₸ {old}</del></div><div>₸\xa0{new}</div><button></button><a href="{u}"><span>{brand}</span> <span>{what}</span></a><p>38 39.5 41</p></div></div>'
-        sale = "<main><div>" + c(1, "adidas", "Пуховик", "169 990", "99 990") + c(2, "adidas", "Пуховик", "169 990", "109 990") + c(3, "UGG", "Ботинки", "120 700", "82 300", "Доставка из США") + c(4, "NIKE", "Кроссовки lifestyle", "105 900", "71 900") + "</div></main>"
-        asked = []
-        def get(u):
-            asked.append(u)
-            if "/deals/17515/" in u: raise RuntimeError(404)
-            if "/product/" in u: return '<meta property="og:title" content="Куртка для женщин, цвет"><meta property="og:image" content="https://kz.media.intertop.com/a.webp">'
-            return sale if "/deals/777/sneakers/" in u or "/deals/777/down-parka/" in u else "<main></main>"
+    def test_kimex(self):
+        c = lambda i, n, new, old, hid="": f'<div class="card"><a href="/catalog/zhenskoe/obuv/{i}/"><img src="/upload/iblock/{i}.webp"></a><span class="card__price">{hid}<span class="card__price--old">{old} ₸</span> <span class="price-current"> {new} ₸ </span></span><script>x({{\'PRODUCT\':{{\'ID\':\'{i}\',\'NAME\':\'{n}\'}}}})</script></div>'
+        h = "<main>" + c(1, "аяқ киім/туфли Tamaris фото № 1 интернет-магазин", "26 495", "52 990") + c(2, "Пуховик Geox", "13 795", "45990", '<span class="card__price--old" style="display: none;"> 13 795 ₸ </span>') + "</main>"
         s.time.sleep = lambda *_: None
-        d = s.parse_intertop('<a href="/ru-kz/deals/17515/">Распродажа</a><a href="/ru-kz/deals/5/">PANDORA</a><a href="/ru-kz/deals/777/">Распродажа до -50%</a>', self.D, get)
-        self.assertEqual([(x["title"], x["price"], x["old"], x["badge"], x["sub"], x["addr"]) for x in d], [("Пуховик adidas", 99990, 169990, "−41%", "outer", "для женщин"), ("Кроссовки NIKE", 71900, 105900, "−32%", "outer", "для женщин")])
-        self.assertEqual(d[0]["photo"], "https://kz.media.intertop.com/a.webp"); self.assertEqual(d[0]["url"], "https://intertop.kz/ru-kz/product/jackets-x-1/")
-        self.assertFalse(any("/deals/5/" in u for u in asked))
+        d = s.parse_kimex(h, self.D, lambda u: "<main></main>")
+        self.assertEqual([(x["title"], x["price"], x["old"], x["badge"], x["sub"], x["addr"], x["photo"]) for x in d], [("Пуховик Geox", 13795, 45990, "−70%", "outer", "для женщин", "https://kimex.kz/upload/iblock/2.webp"), ("Туфли Tamaris", 26495, 52990, "−50%", "boots", "для женщин", "https://kimex.kz/upload/iblock/1.webp")])
+    def test_decathlon(self):
+        import json
+        p = lambda t, a, o, ok, k: dict(title=t, handle="h" + t[:3], product_type=k, images=[dict(src="https://cdn/a.jpg")], variants=[dict(price=a, compare_at_price=o, available=ok)])
+        s.time.sleep = lambda *_: None
+        d = s.parse_decathlon(json.dumps(dict(products=[p("КУРТКА ГОРНОЛЫЖНАЯ", "20720.00", "48900.00", True, "Куртка"), p("Жилет для бега", "14400.00", "24900.00", False, "Жилет")])), self.D, lambda u: '{"products":[]}')
+        self.assertEqual([(x["title"], x["price"], x["badge"], x["sub"]) for x in d], [("Куртка горнолыжная", 20720, "−58%", "outer")])
     def test_qazaq(self):
         c = lambda u, n, a, b: f'<a href="/ru/shop/{u}"><p>Новинка</p><p>20%</p><img alt="{n}"><p>{n}</p><p>{a}₸</p><del>{b}₸</del></a>'
         h = c("vverh/kurtka-puffer-siniy-1238342", "КУРТКА PUFFER МОРСКОЙ СИНИЙ", 39990, 49990) + c("vverh/kurtka-long-seraya-1238345", "КУРТКА LONG СЕРАЯ", 53990, 59990) + c("futbolka/futbolka-sandwich-belaya-1420375", "футболка sandwich белая", 8390, 13990)
         s.time.sleep = lambda *_: None
-        d = s.parse_qazaq(h + h, self.D, lambda u: '<meta property="og:image" content="/a.jpg">')
+        d = s.parse_qazaq(h + h, self.D, lambda u: "" if "filter" in u else '<meta property="og:image" content="/a.jpg">')
         self.assertEqual([(x["title"], x["price"], x["old"], x["badge"], x["sub"], x["photo"]) for x in d], [("Футболка sandwich белая", 8390, 13990, "−40%", "base", "https://qazaqrepublic.com/a.jpg"), ("Куртка puffer морской синий", 39990, 49990, "−20%", "outer", "https://qazaqrepublic.com/a.jpg")])
     def test_malls(self):
         h = '<a href="/ru/events/osennyaya-rasprodazha/"><p>01.10 - 31.10</p><p>Осенняя распродажа в Asia Park</p><p>до -80% скидки в любимых магазинах одежды, обуви. Самое время обновиться, только до 31 декабря</p></a><a href="/ru/events/restorannaya/">Ресторанная галерея — скидки до 31 декабря!</a><a href="/ru/events/foodcourt/">Фуд-корт в новом формате!</a>'
