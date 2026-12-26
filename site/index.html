@@ -71,7 +71,7 @@ const service=d=>{const a=link(d,'li'),l=el('div','n',d.title);l.append(el('div'
  const r=el('div','r'+(d.old||!d.price?' sale':''),d.price?rub(d.price):d.badge);if(d.old){const s=el('small');s.append(el('s','',rub(d.old)));r.append(s)}return add(a,l,r)};
 function promo(d){const a=el('div','li promo'+(d.img?'':' no'));if(d.img){const i=el('img','ph');i.src=d.img;i.alt='';i.loading='lazy';i.onerror=()=>{i.remove();a.classList.add('no')};a.append(i)}
  const b=el('div'),n=link(d,'n');n.textContent=d.title;n.append(el('b','',d.badge));b.append(n,el('p','',d.text));
- const w=d.end?(left(d)==0?'Последний день':'До '+dm(d.end)):'Опубликовано '+dm(d.posted);b.append(el('div','m',w+' · '+(d.mall&&d.mall!=d.title?d.mall:d.city=='Астана'?'Астана':'весь Казахстан')+' · '+d.source));
+ const w=d.checked_on?(d.end?'До '+dm(d.end)+' · ':'')+'Проверено '+dm(d.checked_on):d.end?(left(d)==0?'Последний день':'До '+dm(d.end)):'Опубликовано '+dm(d.posted);b.append(el('div','m',w+' · '+(d.mall&&d.mall!=d.title?d.mall:d.city=='Астана'?'Астана':'весь Казахстан')+(d.checked_on?'':' · '+d.source)));
  if(d.promo){const c=el('button','code',d.promo);const t=el('i','','скопировать');c.append(t);c.onclick=async()=>{try{await navigator.clipboard.writeText(d.promo);t.textContent='скопировано'}catch(e){t.textContent='выделите и скопируйте'}setTimeout(()=>t.textContent='скопировать',2000)};b.append(c)}
  return add(a,b)}
 const is=(k,f=()=>1)=>d=>d.kind==k&&f(d),cheap=(a,b)=>a.price-b.price,hot=(a,b)=>(b.old?1-b.price/b.old:0)-(a.old?1-a.price/a.old:0);
@@ -91,6 +91,7 @@ const S=[
  {id:'food',h:'Рестораны со скидкой',s:'Доставка по Астане, скидка на отдельные блюда',f:is('venue'),n:8,c:'venue'},
  {id:'food',h:'Готовая еда дешевле',s:'Кофейни и пекарни отдают остатки дня. Забирать самому, количество ограничено',f:is('product',d=>d.cat=='food'),n:4,sort:hot,c:'product'},
  {id:'food',h:'Акции кафе',f:is('promo',d=>d.cat=='food'),n:4,l:promo},
+ {id:'clothes',h:'Zara, Massimo Dutti и другие бренды',s:'Скидки на дату проверки. Нажмите на бренд, чтобы открыть его распродажу',f:is('brand'),n:5,l:promo},
  {id:'clothes',h:season()?season()+' в городе':'Распродажи в городе',s:'Торговые центры и магазины одежды',f:is('promo',d=>d.cat=='clothes'),sort:(a,b)=>!!b.mall-!!a.mall,n:3,l:promo},
  {id:'clothes',home:1,h:'Одежда и обувь',s:'Kimex, Decathlon, Qazaq Republic. Размер и цену в магазине уточняйте',f:is('product',d=>d.cat=='clothes'),n:8,sort:hot,c:'product'},
  ...Object.keys(WEAR).map(k=>({id:'clothes',tab:1,h:WEAR[k],s:k=='outer'?'Цены интернет-магазинов, в самом магазине могут отличаться':'',f:is('product',d=>d.cat=='clothes'&&d.sub==k),sort:hot,c:'product'})),

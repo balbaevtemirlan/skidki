@@ -121,3 +121,6 @@ class Web(unittest.TestCase):
         w = {x["url"][-1]: x for x in got if x["cat"] == "clothes"}
         self.assertEqual(set(w), {"1", "3", "5"})
         self.assertEqual((w["1"]["mall"], w["1"]["badge"], w["1"]["end"]), ("MEGA Silk Way, Хан Шатыр", "до −50%", "2027-01-10")); self.assertEqual(w["3"]["badge"], "3=2")
+    def test_brands(self):
+        self.assertEqual([x["title"] for x in s.brand_sales(dt.date(2026, 12, 26))], ["Zara", "Massimo Dutti", "The North Face", "Intertop", "Avrora"])
+        self.assertEqual([x["title"] for x in s.brand_sales(dt.date(2027, 2, 1))], ["Massimo Dutti", "Avrora"])

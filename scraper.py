@@ -757,6 +757,16 @@ def thin(deals, per_kind=3, total=24):
         if n[k] <= per_kind and len(keep) < total: keep.add(d["id"])
     return [d for d in deals if not d.get("checked") or d["id"] in keep]
 
+def brand_sales(today, path=ROOT / "brands.json"):
+    """Бренды, чьи сайты не пускают робота. Проверены вручную, после даты until карточка исчезает сама."""
+    if not path.exists(): return []
+    out = []
+    for b in json.loads(path.read_text("utf8")):
+        if b["until"] < today.isoformat(): continue
+        out.append(dict(kind="brand", cat="clothes", city="Астана", title=b["title"], text=b["text"], badge=b["badge"], end=b.get("end"), checked_on=b["checked"], mall=b["mall"], promo=None, old=None, photo=None,
+                        source=b["title"], url=b["url"], posted=b["checked"], first=b["checked"], id=hashlib.sha1(("brand|" + b["title"]).encode()).hexdigest()[:10]))
+    return out
+
 def main():
     now = dt.datetime.now(TZ)
     old = json.loads(OUT.read_text("utf8")) if OUT.exists() else {}
@@ -776,6 +786,7 @@ def main():
     for w in WEB:
         status.append(dict(name=w["name"], url=w.get("site", w["url"]), ok=bool(web[w["name"]])))
         for d in web[w["name"]]: d["first"] = first.get(d["id"], d["posted"]); deals.append(d)
+    deals += brand_sales(now.date())
     # источник временно упал - не теряем его ещё живые акции
     dead, ids = {s["name"] for s in status if not s["ok"]}, {d["id"] for d in deals}
     deals += [d for d in old.get("deals", []) if d["source"] in dead and d["id"] not in ids
