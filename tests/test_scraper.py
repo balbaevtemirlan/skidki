@@ -90,3 +90,19 @@ class Web(unittest.TestCase):
           + b("Предложение ограничено", "Детское лечение", "Скидка", "20%", "Показать телефон", "Сеть стоматологий SAPA DENT (САПА ДЕНТ) на Улы Дала", "пр-т Улы Дала, д. 31") + b("Клиники, предоставляющие акции в Астане")
         d = s.parse_32top(h, self.D)
         self.assertEqual([(x["title"], x["shop"], x["price"], x["badge"], x["end"]) for x in d], [("Виниры", "Bas Dent", 95000, "−37%", None), ("Имплантация", "Ақ Маржан", 80000, "−47%", "2027-09-30"), ("Детское лечение", "Sapa Dent", None, "−20%", None)])
+    def test_intertop(self):
+        def c(i, brand, what, old, new, mark="Marketplace"):
+            u = f"/ru-kz/product/jackets-x-{i}/"
+            return f'<div><div><span>−41%</span><a href="{u}"><img alt="Фото"></a><span>{mark}</span></div><div><div><del>₸ {old}</del></div><div>₸\xa0{new}</div><button></button><a href="{u}"><span>{brand}</span> <span>{what}</span></a><p>38 39.5 41</p></div></div>'
+        sale = "<main><div>" + c(1, "adidas", "Пуховик", "169 990", "99 990") + c(2, "adidas", "Пуховик", "169 990", "109 990") + c(3, "UGG", "Ботинки", "120 700", "82 300", "Доставка из США") + c(4, "NIKE", "Кроссовки lifestyle", "105 900", "71 900") + "</div></main>"
+        asked = []
+        def get(u):
+            asked.append(u)
+            if "/deals/17515/" in u: raise RuntimeError(404)
+            if "/product/" in u: return '<meta property="og:title" content="Куртка для женщин, цвет"><meta property="og:image" content="https://kz.media.intertop.com/a.webp">'
+            return sale if "/deals/777/sneakers/" in u or "/deals/777/down-parka/" in u else "<main></main>"
+        s.time.sleep = lambda *_: None
+        d = s.parse_intertop('<a href="/ru-kz/deals/17515/">Распродажа</a><a href="/ru-kz/deals/5/">PANDORA</a><a href="/ru-kz/deals/777/">Распродажа до -50%</a>', self.D, get)
+        self.assertEqual([(x["title"], x["price"], x["old"], x["badge"], x["sub"], x["addr"]) for x in d], [("Пуховик adidas", 99990, 169990, "−41%", "outer", "для женщин"), ("Кроссовки NIKE", 71900, 105900, "−32%", "outer", "для женщин")])
+        self.assertEqual(d[0]["photo"], "https://kz.media.intertop.com/a.webp"); self.assertEqual(d[0]["url"], "https://intertop.kz/ru-kz/product/jackets-x-1/")
+        self.assertFalse(any("/deals/5/" in u for u in asked))

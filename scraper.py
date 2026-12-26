@@ -347,7 +347,8 @@ WEB = [dict(name="Wolt", url="https://wolt.com/ru/kaz/nur-sultan"), dict(name="F
        dict(name="Magnum", url="https://magnum.kz:1337/api/new-product?cunt=500&city=astana", site="https://magnum.kz/catalog?city=astana"),
        dict(name="Europharma", url="https://ast.europharma.kz/catalog?segment=special", pages=9),
        dict(name="Олимп", url="https://kdlolymp.kz/promotions"), dict(name="Invivo", url="https://invivo.kz/ru/astana/"),
-       dict(name="32top", url="https://www.32top.kz/astana/discount/")]
+       dict(name="32top", url="https://www.32top.kz/astana/discount/"),
+       dict(name="Intertop", url="https://intertop.kz/ru-kz/shopping/catalog/women/", site="https://intertop.kz/ru-kz/deals/")]
 def strings(el): return [s for s in (x.strip() for x in el.stripped_strings) if s]
 
 def parse_wolt(html, today):
@@ -520,12 +521,72 @@ def parse_32top(html, today):
                         end=end, key="32top|" + clinic + lines[0]))
     return out[:16]
 
+# полка на сайте: разделы распродажи Intertop и сколько товаров брать
+WEAR = [("outer", ("down-parka", "jackets", "overcoats-and-raincoats"), 10), ("boots", ("boots-and-ankle-boots",), 8), ("sneakers", ("sneakers", "gumshoes"), 8),
+        ("warm", ("sweaters-and-sweaters", "sweaters-and-cardigans", "hats"), 8), ("base", ("jeans", "pants", "t-shirts", "dress"), 10), ("bags", ("bags-and-clutches", "backpacks"), 6)]
+INTERTOP = "https://intertop.kz/ru-kz/deals/"
+
+def intertop_cards(html):
+    """Карточки распродажи. Товары с доставкой из-за границы не берём."""
+    pid = lambda a: re.search(r"/product/[^/?]*?(\d+)/", a.get("href", ""))
+    ids = lambda b: {m[1] for a in b.find_all("a", href=True) if (m := pid(a))}
+    out = {}
+    for a in BeautifulSoup(html, "html.parser").find_all("a", href=True):
+        m, box = pid(a), a
+        if not m or m[1] in out: continue
+        while box.parent and len(ids(box.parent)) == 1: box = box.parent
+        text = re.sub(r"₸\s*\|\s*", "₸ ", "|".join(strings(box)).translate(NBSP))
+        prices = [money(x) for x in re.findall(r"₸ ?(\d[\d ]*)", text)][:2]
+        names = [n for x in box.find_all("a", href=True) if pid(x) and (n := strings(x)) and "Фото" not in " ".join(n) and not re.search(r"[₸%]", " ".join(n))]
+        if len(prices) < 2 or min(prices) >= max(prices) * .92 or not names or "Доставка из" in text: continue
+        name = names[-1]
+        brand, what = (name[0], " ".join(name[1:])) if len(name) > 1 else ("", name[0])
+        what = re.sub(r"\s+(?:lifestyle|аутдор)\b", "", what)
+        out[m[1]] = dict(url=urljoin(INTERTOP, a["href"].split("?")[0]), title=clean(f"{what} {brand}"), price=min(prices), old=max(prices))
+    return list(out.values())
+
+def parse_intertop(html, today, get):
+    # номер распродажи меняется: ищем живую по баннерам, запасной вариант - известная
+    found = [a["href"] for a in BeautifulSoup(html, "html.parser").find_all("a", href=re.compile(r"/deals/\d+/?$"))
+             if re.search("распродажа", a.get_text(" ") + " ".join(i.get("alt") or "" for i in a.find_all("img")), re.I)]
+    sales, base = list(dict.fromkeys(re.search(r"/deals/(\d+)", h)[1] for h in found if "/deals/" in h)) + ["54090"], None
+    def page(u):
+        time.sleep(.5)
+        try: return intertop_cards(get(u))
+        except Exception as e: print("intertop:", u, repr(e)[:90]); return []
+    for n in dict.fromkeys(sales):
+        if page(f"{INTERTOP}{n}/sneakers/"): base = f"{INTERTOP}{n}/"; break
+    if not base: return []
+    out, used = [], set()
+    for shelf_, slugs, limit in WEAR:
+        pool = []
+        for sl in slugs:
+            cards = page(base + sl + "/")
+            if len(cards) < 6: cards += page(f"{base}{sl}/?page=2")
+            seen, best = {}, []
+            for c in sorted(cards, key=lambda c: c["price"] / c["old"]):    # одна модель в пяти цветах - берём одну
+                k = c["title"].lower(); seen[k] = seen.get(k, 0) + 1
+                if seen[k] == 1: best.append(c)
+            pool.append(best)
+        pick = [c for row in __import__("itertools").zip_longest(*pool) for c in row if c and c["url"] not in used][:limit]
+        for c in pick:
+            used.add(c["url"]); photo, who = None, ""
+            try:
+                time.sleep(.4); og = BeautifulSoup(get(c["url"]), "html.parser")
+                tag = lambda p: (t.get("content") or "") if (t := og.find("meta", property=p) or og.find("meta", attrs={"name": p})) else ""
+                photo = tag("og:image") or None
+                if m := re.search(r"для (женщин|мужчин|детей|девочек|мальчиков)", tag("og:title")): who = m[0]
+            except Exception as e: print("intertop фото:", c["url"], repr(e)[:80])
+            out.append(deal(dict(name="Intertop"), dict(url=c["url"], date=today, photo=photo), kind="product", cat="clothes", sub=shelf_, title=cut(c["title"], 80), shop="Intertop",
+                            addr=who, text="", price=c["price"], old=c["old"], badge=f"−{round(100 - c['price'] * 100 / c['old'])}%", key="intertop|" + c["url"]))
+    return out
+
 def fetch_web(today):
     import requests, urllib.robotparser
     got = {}
     def get(u):
         q = requests.get(u, headers={"User-Agent": UA, "Accept-Language": "ru"}, timeout=40); q.raise_for_status(); return q.text
-    for w, parse in zip(WEB, (parse_wolt, parse_foodsave, parse_magnum, parse_europharma, parse_olymp, parse_invivo, parse_32top)):
+    for w, parse in zip(WEB, (parse_wolt, parse_foodsave, parse_magnum, parse_europharma, parse_olymp, parse_invivo, parse_32top, parse_intertop)):
         try:
             rp = urllib.robotparser.RobotFileParser()
             rb = requests.get(urljoin(w["url"], "/robots.txt"), headers={"User-Agent": UA}, timeout=20)
@@ -534,7 +595,7 @@ def fetch_web(today):
             if not rp.can_fetch(UA, w["url"]): raise RuntimeError("закрыто в robots.txt")
             text = get(w["url"])
             for n in range(2, w.get("pages", 1) + 1): time.sleep(1); text += get(f"{w['url']}&page={n}")
-            got[w["name"]] = parse(text, today, get) if parse is parse_olymp else parse(text, today)
+            got[w["name"]] = parse(text, today, get) if parse in (parse_olymp, parse_intertop) else parse(text, today)
         except Exception as e: print("сайт недоступен:", w["name"], repr(e)[:200]); got[w["name"]] = []
         print(w["name"], len(got[w["name"]]))
     return got

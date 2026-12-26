@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Скидки Астаны: еда, туры, билеты, магазины</title>
-<meta name="description" content="Скидки Астаны с фото, ценами и адресами: рестораны, готовая еда, туры и билеты из Астаны, магазины. Обновляется утром и вечером.">
+<title>Скидки Астаны: еда, одежда, туры, билеты</title>
+<meta name="description" content="Скидки Астаны с фото, ценами и адресами: рестораны, готовая еда, одежда и обувь, туры и билеты из Астаны. Обновляется утром и вечером.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Скидки"><meta name="theme-color" content="#ffffff">
 <style>
@@ -51,7 +51,7 @@ footer{margin-top:44px;border-top:1px solid var(--line);padding:18px 16px calc(3
 <footer class="w"><p>Мы не продаём и не берём оплату: карточка ведёт к продавцу или к его объявлению. Цены собираем утром и вечером, перед покупкой проверьте их у продавца.</p><p id="src"></p></footer>
 <script>
 const $=i=>document.getElementById(i),DAY=864e5;let D={deals:[],sources:[]},tab='all';
-const TABS={all:'Всё',market:'Продукты',food:'Кафе',health:'Здоровье',shops:'Магазины',tours:'Туры',tickets:'Билеты',tech:'Техника'};
+const TABS={all:'Всё',market:'Продукты',food:'Кафе',clothes:'Одежда',health:'Здоровье',shops:'Магазины',tours:'Туры',tickets:'Билеты',tech:'Техника'};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},add=(p,...c)=>(p.append(...c.filter(Boolean)),p);
 const rub=n=>n.toLocaleString('ru-RU')+'\u00a0₸',num=n=>n.toLocaleString('ru-RU');
 const now=()=>new Date(new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Almaty'})),left=d=>Math.round((new Date(d.end)-now())/DAY);
@@ -61,7 +61,7 @@ function pic(d,fit,word){const p=el('div','pic'+(fit&&d.img?' fit':''));const fb
  if(d.img){const i=el('img');i.src=d.img;i.alt='';i.loading='lazy';i.onerror=()=>{i.remove();fb()};p.append(i)}else fb();if(/^−/.test(d.badge))p.append(el('span','off',d.badge));return p}
 function price(d,tail){const p=el('div','p'+(d.old?' sale':''),rub(d.price));if(d.old)p.append(el('s','',rub(d.old)));if(tail)p.append(' ',el('small','',tail));return p}
 const CARD={
- product:d=>add(link(d,'card'),pic(d,/tech|market|health/.test(d.cat),d.shop),price(d),el('div','t',d.title),el('div','m',[d.shop,d.addr].filter(Boolean).join(', ')+(d.end?', до '+dm(d.end):'')),d.text&&d.cat=='food'?el('div','m',d.text):null),
+ product:d=>add(link(d,'card'),pic(d,/tech|market|health|clothes/.test(d.cat),d.shop),price(d),el('div','t',d.title),el('div','m',[d.shop,d.addr].filter(Boolean).join(', ')+(d.end?', до '+dm(d.end):'')),d.text&&d.cat=='food'?el('div','m',d.text):null),
  venue:d=>add(link(d,'card'),pic(d,0,d.title),el('div','t b',d.title),d.text?el('div','m',d.text):null,el('div','m',(d.rate?'Оценка '+d.rate.replace('.',',')+' · ':'')+'доставка Wolt')),
  tour:d=>add(link(d,'card'),pic(d,0,d.place),price(d,'за двоих'),el('div','t',d.title+(d.stars?' '+d.stars+'★':'')),el('div','m',d.place),el('div','m',d.when+(d.text?' · '+d.text.toLowerCase():'')),el('div','m',d.source))};
 const ticket=d=>{const a=link(d,'li');add(a,el('div','n',d.dest));const r=el('div','r',rub(d.price));r.append(el('small','',d.source));const l=a.firstChild;l.append(el('div','m',d.when));return add(a,r)};
@@ -77,8 +77,9 @@ function promo(d){const a=el('div','li promo'+(d.img?'':' no'));if(d.img){const 
 const is=(k,f=()=>1)=>d=>d.kind==k&&f(d),cheap=(a,b)=>a.price-b.price,hot=(a,b)=>(b.old?1-b.price/b.old:0)-(a.old?1-a.price/a.old:0);
 // на главной не ставим рядом один и тот же бренд
 const brand=d=>(d.shop||d.title).toLowerCase().split(/\s+/).slice(0,d.kind=='product'&&d.cat!='food'?1:2).join(' ').replace(/^(проводные|беспроводные)\S*/,'наушники').replace(/^(kfc|durum|wok|small)\b.*/,'$1');
-const spread=a=>{const k=d=>d.kind=='product'&&d.cat=='market'?d.sub:d.kind=='product'&&d.cat=='health'?d.title.toLowerCase().split(' ')[0]:d.kind=='product'&&d.cat!='food'?d.title.toLowerCase().match(/наушник|видеокарт|ноутбук|утюг|пылесос|микроволн|телевизор|монитор|чайник|гарнитур|кофемашин/)?.[0]||d.id:brand(d),n={},r=[];a.forEach(d=>{const x=k(d);n[x]=(n[x]||0)+1;r.push([n[x],d])});return r.sort((x,y)=>x[0]-y[0]).map(x=>x[1])};
+const spread=a=>{const k=d=>d.kind=='product'&&/market|clothes/.test(d.cat)?d.sub:d.kind=='product'&&d.cat=='health'?d.title.toLowerCase().split(' ')[0]:d.kind=='product'&&d.cat!='food'?d.title.toLowerCase().match(/наушник|видеокарт|ноутбук|утюг|пылесос|микроволн|телевизор|монитор|чайник|гарнитур|кофемашин/)?.[0]||d.id:brand(d),n={},r=[];a.forEach(d=>{const x=k(d);n[x]=(n[x]||0)+1;r.push([n[x],d])});return r.sort((x,y)=>x[0]-y[0]).map(x=>x[1])};
 const SHELF={meat:'Мясо, колбаса, рыба',milk:'Молоко, сыр, яйца',fruit:'Овощи и фрукты',grocery:'Бакалея и консервы',ready:'Готовое и заморозка',sweet:'Сладкое и снеки',drink:'Чай, кофе, напитки',home:'Для дома и гигиена'};
+const WEAR={outer:'Куртки, пуховики, пальто',boots:'Ботинки и сапоги',sneakers:'Кроссовки и кеды',warm:'Свитеры, худи, шапки',base:'Джинсы, футболки, платья',bags:'Сумки и рюкзаки'};
 const main=(a,b)=>('meat milk fruit grocery'.includes(b.sub)-'meat milk fruit grocery'.includes(a.sub))||hot(a,b);
 const S=[
  {id:'market',home:1,h:'Продукты в Magnum',s:'Действуют не во всех магазинах сети, количество ограничено',f:is('product',d=>d.cat=='market'),n:8,sort:main,c:'product'},
@@ -87,6 +88,9 @@ const S=[
  {id:'food',h:'Рестораны со скидкой',s:'Доставка по Астане, скидка на отдельные блюда',f:is('venue'),n:8,c:'venue'},
  {id:'food',h:'Готовая еда дешевле',s:'Кофейни и пекарни отдают остатки дня. Забирать самому, количество ограничено',f:is('product',d=>d.cat=='food'),n:4,sort:hot,c:'product'},
  {id:'food',h:'Акции кафе',f:is('promo',d=>d.cat=='food'),n:4,l:promo},
+ {id:'clothes',home:1,h:'Одежда и обувь',s:'Распродажа Intertop с доставкой по Казахстану. Наличие размера смотрите в магазине',f:is('product',d=>d.cat=='clothes'),n:8,sort:hot,c:'product'},
+ ...Object.keys(WEAR).map(k=>({id:'clothes',tab:1,h:WEAR[k],s:k=='outer'?'Intertop, доставка по Казахстану. Наличие размера смотрите в магазине':'',f:is('product',d=>d.cat=='clothes'&&d.sub==k),sort:hot,c:'product'})),
+ {id:'clothes',h:'Акции магазинов одежды',f:is('promo',d=>d.cat=='clothes'),n:2,l:promo},
  {id:'health',h:'Анализы и чек-апы',s:'Какие анализы сдавать, решайте с врачом',f:is('service',d=>d.sub!='dent'),n:4,sort:hot,l:service},
  {id:'health',h:'Стоматологии',s:'Цены заявлены клиниками, итог назовут после осмотра',f:is('service',d=>d.sub=='dent'),n:4,sort:hot,l:service},
  {id:'health',h:'Аптека: уход, гигиена, детское',s:'Europharma, Астана',f:is('product',d=>d.cat=='health'),n:4,sort:hot,c:'product'},
@@ -96,7 +100,7 @@ const S=[
  {id:'tours',h:'Сколько стоит улететь',s:'Самый дешёвый тур на двоих по странам',f:is('country'),n:6,sort:cheap,l:country},
  {id:'tickets',h:'Билеты в одну сторону',f:is('ticket',d=>!d.back),n:6,sort:cheap,l:ticket},
  {id:'tickets',h:'Билеты туда и обратно',f:is('ticket',d=>d.back),n:4,sort:cheap,l:ticket},
- {id:'shops',h:'Магазины и промокоды',f:is('promo',d=>!/food|market|health/.test(d.cat)),n:6,l:promo},
+ {id:'shops',h:'Магазины и промокоды',f:is('promo',d=>!/food|market|health|clothes/.test(d.cat)),n:6,l:promo},
  {id:'tech',h:'Техника дешевле обычного',s:'Зачёркнута средняя цена товара за прошлое время, а не «старая цена» магазина',f:is('product',d=>d.cat=='tech'),n:4,sort:hot,c:'product'}];
 function draw(){const q=$('q').value.trim().toLowerCase(),live=D.deals.filter(d=>d.kind&&(!d.end||left(d)>=0));
  $('nav').replaceChildren(...Object.keys(TABS).map(k=>{const b=el('button','',TABS[k]);b.setAttribute('aria-current',k==tab&&!q);b.onclick=()=>{$('q').value='';go(k)};return b}));
