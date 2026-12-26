@@ -106,3 +106,22 @@ class Web(unittest.TestCase):
         self.assertEqual([(x["title"], x["price"], x["old"], x["badge"], x["sub"], x["addr"]) for x in d], [("Пуховик adidas", 99990, 169990, "−41%", "outer", "для женщин"), ("Кроссовки NIKE", 71900, 105900, "−32%", "outer", "для женщин")])
         self.assertEqual(d[0]["photo"], "https://kz.media.intertop.com/a.webp"); self.assertEqual(d[0]["url"], "https://intertop.kz/ru-kz/product/jackets-x-1/")
         self.assertFalse(any("/deals/5/" in u for u in asked))
+    def test_qazaq(self):
+        c = lambda u, n, a, b: f'<a href="/ru/shop/{u}"><p>Новинка</p><p>20%</p><img alt="{n}"><p>{n}</p><p>{a}₸</p><del>{b}₸</del></a>'
+        h = c("vverh/kurtka-puffer-siniy-1238342", "КУРТКА PUFFER МОРСКОЙ СИНИЙ", 39990, 49990) + c("vverh/kurtka-long-seraya-1238345", "КУРТКА LONG СЕРАЯ", 53990, 59990) + c("futbolka/futbolka-sandwich-belaya-1420375", "футболка sandwich белая", 8390, 13990)
+        s.time.sleep = lambda *_: None
+        d = s.parse_qazaq(h + h, self.D, lambda u: '<meta property="og:image" content="/a.jpg">')
+        self.assertEqual([(x["title"], x["price"], x["old"], x["badge"], x["sub"], x["photo"]) for x in d], [("Футболка sandwich белая", 8390, 13990, "−40%", "base", "https://qazaqrepublic.com/a.jpg"), ("Куртка puffer морской синий", 39990, 49990, "−20%", "outer", "https://qazaqrepublic.com/a.jpg")])
+    def test_malls(self):
+        h = '<a href="/ru/events/osennyaya-rasprodazha/"><p>01.10 - 31.10</p><p>Осенняя распродажа в Asia Park</p><p>до -80% скидки в любимых магазинах одежды, обуви. Самое время обновиться, только до 31 декабря</p></a><a href="/ru/events/restorannaya/">Ресторанная галерея — скидки до 31 декабря!</a><a href="/ru/events/foodcourt/">Фуд-корт в новом формате!</a>'
+        d = s.parse_asiapark(h, dt.date(2026, 12, 26))
+        self.assertEqual([(x["title"], x["badge"], x["end"], x["cat"], x["mall"]) for x in d], [("Asia Park", "до −80%", "2026-12-31", "clothes", "Asia Park")])
+        self.assertEqual(s.parse_asiapark(h, dt.date(2027, 1, 2)), [])
+        self.assertEqual(s.parse_khanshatyr('<a href="/ru/news/juldeli-shopping">Супер Акция «Juldeli Shopping» розыгрыш, скидки</a>', self.D), [])
+    def test_wear_posts(self):
+        P = lambda n, t: dict(photo=None, url=f"https://t.me/morepodeshevle/{n}", num=n, date=dt.date(2026, 12, 20), text=t)
+        got = s.collect({"morepodeshevle": [P(1, "Новогодняя распродажа в Zara и H&M, ТРЦ MEGA Silk Way и Хан Шатыр\nСкидки до 50% до 10 января"), P(2, "H&M продолжает распродажу в женском отделе, это в Апорте. -50% -70%"),
+            P(3, "С 20 по 30 декабря в Детском мире действует акция 3 по цене 2-х на одежду"), P(4, "Повышенные бонусы в Alatau City Bank: одежда и обувь 3% → 6%"), P(5, "Скидки к Наурызу в LC Waikiki до 40% на детскую одежду")]}, dt.date(2026, 12, 23))
+        w = {x["url"][-1]: x for x in got if x["cat"] == "clothes"}
+        self.assertEqual(set(w), {"1", "3", "5"})
+        self.assertEqual((w["1"]["mall"], w["1"]["badge"], w["1"]["end"]), ("MEGA Silk Way, Хан Шатыр", "до −50%", "2027-01-10")); self.assertEqual(w["3"]["badge"], "3=2")

@@ -11,17 +11,17 @@ TZ = dt.timezone(dt.timedelta(hours=5))
 # kind: list - подборки по пунктам, single - один пост = одна акция,
 # price - карточки SkidkiLive, charter - чартеры, tickets - авиабилеты
 SOURCES = [
-    dict(ch="astana_promoclub", name="Скидки и акции Астаны", kind="list", city="Астана"),
-    dict(ch="budgetSaver", name="Budget Saver", kind="list"),
+    dict(wear=True, ch="astana_promoclub", name="Скидки и акции Астаны", kind="list", city="Астана"),
+    dict(wear=True, ch="budgetSaver", name="Budget Saver", kind="list"),
     dict(ch="SkidkiLiveKZ", name="Скидки.live", kind="price", pages=3),
     dict(ch="charterticketsme", name="Step2Travel", kind="charter", pages=2),
     dict(ch="Ticketskz", name="Tickets.kz", kind="tickets"),
     dict(ch="goldapple_kz", name="Золотое яблоко", kind="single", shop="Золотое яблоко", cat="beauty"),
     dict(ch="flip_kz", name="Flip", kind="single", shop="Flip"),
     dict(ch="freedomtravelkz", name="Freedom Travel", kind="single", shop="Freedom Travel", cat="travel"),
-    dict(ch="daur_akcii", name="Даур | Выгодные предложения", kind="single"),
-    dict(ch="podeshevlekz", name="Казахстан Подешевле", kind="single"),
-    dict(ch="morepodeshevle", name="Подешевле: акции", kind="single", pages=2),
+    dict(wear=True, ch="daur_akcii", name="Даур | Выгодные предложения", kind="single"),
+    dict(wear=True, ch="podeshevlekz", name="Казахстан Подешевле", kind="single"),
+    dict(wear=True, ch="morepodeshevle", name="Подешевле: акции", kind="single", pages=2),
     dict(ch="hottour24kz", name="Hot Tour", kind="hotel", pages=2),
     dict(ch="KAZTOUR_OFFICIAL", name="Kaztour", kind="kaztour", pages=2),
     dict(ch="poehali_astana", name="Поехали с нами", kind="country"),
@@ -30,12 +30,17 @@ SOURCES = [
 
 MONTHS = {m: i + 1 for i, m in enumerate("январ феврал март апрел ма июн июл август сентябр октябр ноябр декабр".split())}
 MON = r"(январ[ья]|феврал[ья]|марта?|апрел[ья]|ма[йя]|июн[ья]|июл[ья]|августа?|сентябр[ья]|октябр[ья]|ноябр[ья]|декабр[ья])"
-OTHER_CITIES = r"Алмат|Шымкент|Караганд|Актоб|Атырау|Актау|Уральск|Костана|Павлодар|Тараз|Кызылорд|Қызылорд|Семе[йе]|Кокшетау|Талдыкорган|Усть-Кам"
+OTHER_CITIES = r"Алмат|Шымкент|Караганд|Актоб|Атырау|Актау|Уральск|Костана|Павлодар|Тараз|Кызылорд|Қызылорд|Семе[йе]|Кокшетау|Талдыкорган|Усть-Кам|Апорт|Мерей|Есентай|Сатпаев"
 EVERYWHERE = r"Астан|во всех город|по всему Казахстану|всех магазин|онлайн"
-SIGNAL = r"\d\s?%|скидк|1\s?\+\s?1|в подарок|промокод|бесплатн|к[еэ]шб[еэ]к|всего за|вместо|\d\s?(?:тг|тенге|₸|[тТT])(?![\w])|FIX PRICE"
-STRONG = r"\d\s?%|скидк|1\s?\+\s?1|промокод|бесплатн(?:ая|ый|о)|вместо"
+SIGNAL = r"\d\s?%|скидк|распродаж|\b\d\s?[+=]\s?\d\b|\b\d по цене \d|1\s?\+\s?1|в подарок|промокод|бесплатн|к[еэ]шб[еэ]к|всего за|вместо|\d\s?(?:тг|тенге|₸|[тТT])(?![\w])|FIX PRICE"
+STRONG = r"\d\s?%|скидк|распродаж|\b\d\s?[+=]\s?\d\b|\b\d по цене \d|1\s?\+\s?1|промокод|бесплатн(?:ая|ый|о)|вместо"
 JUNK = r"розыгрыш|разыгр|выигр|кредит|ипотек|депозит|честн\w+ отзыв|инвестиц|страховк|колесо"
 
+WEAR_RX = (r"одежд|обувь|обуви|кроссов|пуховик|джинс|adidas|\bnike\b|new balance|\bzara\b|\bh&m\b|bershka|pull\s?&\s?bear|stradivarius|massimo dutti|\bmango\b|waikiki|de\s?facto|\bkoton\b|colin.?s\b"
+           r"|gloria jeans|o.?stin\b|sinsay|reserved|cropp|\bkimex\b|intertop|интертоп|спортмастер|sportmaster|decathlon|qazaq republic|tommy hilfiger|calvin klein|lacoste|levi.?s|\becco\b|\bkari\b|orchestra|mark formelle|uniqlo|\blime\b")
+MALLS = [("MEGA Silk Way", r"mega silk|мега силк|силк\s?вэ?е?й|silk\s?way"), ("Хан Шатыр", r"хан\s?шатыр|khan\s?shatyr"), ("Keruen", r"керуен|keruen"), ("Asia Park", r"asia park|азия парк"),
+         ("Abu Dhabi Plaza", r"abu dhabi plaza|абу-?\s?даби плаза"), ("Сарыарка", r"(?:трц|тц|тд)\s*[«\"“]?сарыарка"), ("Аружан", r"(?:трц|тц|тд)\s*[«\"“]?аружан"), ("Евразия", r"(?:трц|тц|тд)\s*[«\"“]?евразия"), ("Green Mall", r"green mall")]
+def malls(t): return ", ".join(n for n, rx in MALLS if re.search(rx, t, re.I))
 CATS = [  # порядок важен: первое совпадение
     ("travel", r"авиа|билет\w* (?:в|на) (?:дубай|стамбул)|\bтур(?:ы|ов|а)?\b|flyarystan|air astana|отел|курорт|booking|tickets\.kz|travel|путев|аэропорт|жд билет"),
     ("food", r"\bkfc\b|dodo|додо|ресторан|кофейн"),
@@ -123,10 +128,16 @@ def norm_money(s):
     return re.sub(r"(\d)\s?(?:тг|тенге|[тТT])(?![\w])\.?", r"\1 ₸", s)
 
 def category(text, default="other"):
-    return next((c for c, rx in CATS if re.search(rx, text, re.I)), default)
+    # магазин одежды важнее прочих слов, но бонусы банка «за одежду» - не распродажа
+    if re.search(WEAR_RX, text, re.I) and not re.search(r"\bбанк|bank\b|к[еэ]шб[еэ]к|\bпицц|кофе|бургер|плов", text, re.I): return "clothes"
+    bank = re.search(r"\bбанк|bank\b", text, re.I)
+    return next((c for c, rx in CATS if re.search(rx, text, re.I) and not (bank and c == "clothes")), default)
 
 def badge(t):
     t = norm_money(t)
+    if m := re.search(r"\b(\d)\s?\+\s?(\d)\s?=\s?(\d)\b", t): return f"{m[1]}+{m[2]}={m[3]}"
+    if m := re.search(r"\b([2-5])\s?=\s?([1-4])\b", t): return f"{m[1]}={m[2]}"
+    if m := re.search(r"\b([2-5]) по цене ([1-4])", t): return f"{m[1]}={m[2]}"
     if m := re.search(r"1\s?\+\s?1", t): return "1+1"
     if re.search(r"к[еэ]шб[еэ]к|бонус", t, re.I) and not re.search("скидк", t, re.I):
         if v := [int(x) for x in re.findall(r"(\d{1,2})\s?%", t)]: return f"{'до ' if len(v) > 1 else ''}{max(v)}% бонусами"
@@ -137,6 +148,7 @@ def badge(t):
     if m := re.search(r"промокод на (\d[\d ]*) ₸", t, re.I): return f"−{m[1].strip()} ₸"
     if re.search(r"в подарок", t, re.I): return "Подарок"
     if re.search(r"бесплатн", t, re.I): return "Бесплатно"
+    if re.search(r"распродаж", t, re.I): return "Распродажа"
     if m := re.search(r"(\d[\d ]*) ₸", t): return f"{m[1].strip()} ₸"
     return "Промокод" if re.search("промокод", t, re.I) else "Акция"
 
@@ -149,6 +161,7 @@ def deal(src, post, **k):
     d.update(k)
     d.update(source=src["name"], url=post["url"], posted=post["date"].isoformat())
     if d["end"]: d["end"] = d["end"].isoformat()
+    if d["kind"] == "promo" and (m := malls(text + " " + post.get("text", "") if len(post.get("text", "")) < 700 else text)): d.update(mall=m, city="Астана")
     # ключ без источника: одинаковые акции из двух каналов склеиваются
     key = k.get("key") or re.sub(r"\W+", "", d["title"].lower())[:24] + "|" + d["badge"] + "|" + str(d["end"])
     d.pop("key", None)
@@ -348,7 +361,9 @@ WEB = [dict(name="Wolt", url="https://wolt.com/ru/kaz/nur-sultan"), dict(name="F
        dict(name="Europharma", url="https://ast.europharma.kz/catalog?segment=special", pages=9),
        dict(name="Олимп", url="https://kdlolymp.kz/promotions"), dict(name="Invivo", url="https://invivo.kz/ru/astana/"),
        dict(name="32top", url="https://www.32top.kz/astana/discount/"),
-       dict(name="Intertop", url="https://intertop.kz/ru-kz/shopping/catalog/women/", site="https://intertop.kz/ru-kz/deals/")]
+       dict(name="Intertop", url="https://intertop.kz/ru-kz/shopping/catalog/women/", site="https://intertop.kz/ru-kz/deals/"),
+       dict(name="Qazaq Republic", url="https://qazaqrepublic.com/ru/shop?filter%5BonSale%5D=true", pages=4),
+       dict(name="Asia Park", url="https://astana.asiapark.kz/ru/"), dict(name="Хан Шатыр", url="https://www.khanshatyr.com/ru/news")]
 def strings(el): return [s for s in (x.strip() for x in el.stripped_strings) if s]
 
 def parse_wolt(html, today):
@@ -581,12 +596,48 @@ def parse_intertop(html, today, get):
                             addr=who, text="", price=c["price"], old=c["old"], badge=f"−{round(100 - c['price'] * 100 / c['old'])}%", key="intertop|" + c["url"]))
     return out
 
+QR_SHELF = {"vverh": "outer", "golovnoy-ubor": "warm", "hudi": "warm", "svitshot": "warm", "sumka": "bags"}
+def parse_qazaq(html, today, get):
+    """Qazaq Republic: магазины есть в MEGA Silk Way и Хан Шатыре."""
+    out, per = {}, {}
+    for a in BeautifulSoup(html, "html.parser").select('a[href*="/shop/"]'):
+        m = re.search(r"/shop/([\w-]+)/[^/?]+-\d+$", a["href"]); s = [x.translate(NBSP) for x in strings(a)]
+        prices = [money(x) for x in re.findall(r"(\d[\d ]*)₸", re.sub(r"\|?\s*₸", "₸", "|".join(s)))]
+        names = [x for x in s if not re.search(r"₸|^[\d\s%−-]+$|новинка|product_new|favorites", x, re.I)]
+        if not m or len(prices) < 2 or not names or min(prices) > max(prices) * .86: continue
+        out.setdefault(urljoin("https://qazaqrepublic.com", a["href"]), (m[1], max(names, key=len), min(prices), max(prices)))
+    res = []
+    for url, (kind, name, price, old) in sorted(out.items(), key=lambda x: x[1][2] / x[1][3]):
+        per[kind] = per.get(kind, 0) + 1
+        if per[kind] > 4 or len(res) >= 16: continue
+        photo = None
+        try:
+            time.sleep(.4); t = BeautifulSoup(get(url), "html.parser").find("meta", property="og:image"); photo = urljoin(url, t["content"]) if t and t.get("content") else None
+        except Exception as e: print("qazaq фото:", url, repr(e)[:80])
+        res.append(deal(dict(name="Qazaq Republic"), dict(url=url, date=today, photo=photo), kind="product", cat="clothes", sub=QR_SHELF.get(kind, "base"), title=cut(name[:1].upper() + name[1:].lower(), 80),
+                        shop="Qazaq Republic", addr="MEGA Silk Way, Хан Шатыр", text="", price=price, old=old, badge=f"−{round(100 - price * 100 / old)}%", key="qr|" + url))
+    return res
+
+def mall_news(html, today, name, base, path):
+    """Афиша торгового центра: берём только распродажи, без розыгрышей и ресторанов."""
+    out = {}
+    for a in BeautifulSoup(html, "html.parser").select(f'a[href*="{path}"]'):
+        url = urljoin(base, a["href"].split("?")[0]); t = re.sub(r"^\d\d\.\d\d\s*-\s*\d\d\.\d\d\s*", "", " ".join(strings(a)))
+        if len(t) < 12 or url in out or re.search(JUNK, t, re.I) or not re.search(r"распродаж|скидк|\bsale\b|black friday|ч[её]рн\w+ пятниц", t, re.I): continue
+        if re.search(r"ресторан|фуд-?корт|кинотеатр", t, re.I) and not re.search("одежд|обув|магазин", t, re.I): continue
+        end = find_end(" ".join(strings(a)), today)
+        if end and end < today: continue
+        out[url] = deal(dict(name=name), dict(url=url, date=today, photo=None), cat="clothes", city="Астана", title=name, mall=name, text=cut(t, 190), badge=badge(t), end=end, key="mall|" + url)
+    return list(out.values())
+def parse_asiapark(html, today): return mall_news(html, today, "Asia Park", "https://astana.asiapark.kz", "/events/")
+def parse_khanshatyr(html, today): return mall_news(html, today, "Хан Шатыр", "https://www.khanshatyr.com", "/ru/news/")
+
 def fetch_web(today):
     import requests, urllib.robotparser
     got = {}
     def get(u):
         q = requests.get(u, headers={"User-Agent": UA, "Accept-Language": "ru"}, timeout=40); q.raise_for_status(); return q.text
-    for w, parse in zip(WEB, (parse_wolt, parse_foodsave, parse_magnum, parse_europharma, parse_olymp, parse_invivo, parse_32top, parse_intertop)):
+    for w, parse in zip(WEB, (parse_wolt, parse_foodsave, parse_magnum, parse_europharma, parse_olymp, parse_invivo, parse_32top, parse_intertop, parse_qazaq, parse_asiapark, parse_khanshatyr)):
         try:
             rp = urllib.robotparser.RobotFileParser()
             rb = requests.get(urljoin(w["url"], "/robots.txt"), headers={"User-Agent": UA}, timeout=20)
@@ -595,7 +646,7 @@ def fetch_web(today):
             if not rp.can_fetch(UA, w["url"]): raise RuntimeError("закрыто в robots.txt")
             text = get(w["url"])
             for n in range(2, w.get("pages", 1) + 1): time.sleep(1); text += get(f"{w['url']}&page={n}")
-            got[w["name"]] = parse(text, today, get) if parse in (parse_olymp, parse_intertop) else parse(text, today)
+            got[w["name"]] = parse(text, today, get) if parse in (parse_olymp, parse_intertop, parse_qazaq) else parse(text, today)
         except Exception as e: print("сайт недоступен:", w["name"], repr(e)[:200]); got[w["name"]] = []
         print(w["name"], len(got[w["name"]]))
     return got
@@ -643,6 +694,19 @@ def posts_from_html(html):
         ph = re.search(r"url\(['\"]?(https?:[^'\")]+)", ph.get("style", "")) if ph else None
         out.append(dict(photo=ph and ph[1], url="https://t.me/" + m["data-post"], num=int(m["data-post"].split("/")[1]), date=when.date(), text=body.get_text()))
     return out
+
+def fetch_wear(ch):
+    """Посты про одежду редкие и уходят с первой страницы - достаём их поиском по каналу."""
+    import requests
+    got = {}
+    for q in ("одежда", "обувь", "распродажа", "ТРЦ"):
+        try:
+            r = requests.get(f"https://t.me/s/{ch}", params={"q": q}, timeout=25, headers={"User-Agent": "Mozilla/5.0 (compatible; skidki-astana/1.0)"}); r.raise_for_status()
+            for p in posts_from_html(r.text):
+                if re.search(WEAR_RX + r"|\bТРЦ\b", p["text"], re.I): got[p["url"]] = p
+        except Exception as e: print("поиск", ch, q, repr(e)[:80])
+        time.sleep(1)
+    return list(got.values())
 
 def fetch(ch, pages):
     import requests
@@ -702,6 +766,9 @@ def main():
     for s in SOURCES:
         try:
             posts[s["ch"]] = fetch(s["ch"], s.get("pages", 1)); ok = bool(posts[s["ch"]])
+            if s.get("wear"):
+                have = {p["url"] for p in posts[s["ch"]]}
+                posts[s["ch"]] += [p for p in fetch_wear(s["ch"]) if p["url"] not in have]
         except Exception as e:
             print("источник недоступен:", s["ch"], repr(e)); ok = False
         status.append(dict(name=s["name"], url="https://t.me/" + s["ch"], ok=ok))

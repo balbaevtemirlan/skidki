@@ -71,7 +71,7 @@ const service=d=>{const a=link(d,'li'),l=el('div','n',d.title);l.append(el('div'
  const r=el('div','r'+(d.old||!d.price?' sale':''),d.price?rub(d.price):d.badge);if(d.old){const s=el('small');s.append(el('s','',rub(d.old)));r.append(s)}return add(a,l,r)};
 function promo(d){const a=el('div','li promo'+(d.img?'':' no'));if(d.img){const i=el('img','ph');i.src=d.img;i.alt='';i.loading='lazy';i.onerror=()=>{i.remove();a.classList.add('no')};a.append(i)}
  const b=el('div'),n=link(d,'n');n.textContent=d.title;n.append(el('b','',d.badge));b.append(n,el('p','',d.text));
- const w=d.end?(left(d)==0?'Последний день':'До '+dm(d.end)):'Опубликовано '+dm(d.posted);b.append(el('div','m',w+' · '+(d.city=='Астана'?'Астана':'весь Казахстан')+' · '+d.source));
+ const w=d.end?(left(d)==0?'Последний день':'До '+dm(d.end)):'Опубликовано '+dm(d.posted);b.append(el('div','m',w+' · '+(d.mall&&d.mall!=d.title?d.mall:d.city=='Астана'?'Астана':'весь Казахстан')+' · '+d.source));
  if(d.promo){const c=el('button','code',d.promo);const t=el('i','','скопировать');c.append(t);c.onclick=async()=>{try{await navigator.clipboard.writeText(d.promo);t.textContent='скопировано'}catch(e){t.textContent='выделите и скопируйте'}setTimeout(()=>t.textContent='скопировать',2000)};b.append(c)}
  return add(a,b)}
 const is=(k,f=()=>1)=>d=>d.kind==k&&f(d),cheap=(a,b)=>a.price-b.price,hot=(a,b)=>(b.old?1-b.price/b.old:0)-(a.old?1-a.price/a.old:0);
@@ -79,6 +79,9 @@ const is=(k,f=()=>1)=>d=>d.kind==k&&f(d),cheap=(a,b)=>a.price-b.price,hot=(a,b)=
 const brand=d=>(d.shop||d.title).toLowerCase().split(/\s+/).slice(0,d.kind=='product'&&d.cat!='food'?1:2).join(' ').replace(/^(проводные|беспроводные)\S*/,'наушники').replace(/^(kfc|durum|wok|small)\b.*/,'$1');
 const spread=a=>{const k=d=>d.kind=='product'&&/market|clothes/.test(d.cat)?d.sub:d.kind=='product'&&d.cat=='health'?d.title.toLowerCase().split(' ')[0]:d.kind=='product'&&d.cat!='food'?d.title.toLowerCase().match(/наушник|видеокарт|ноутбук|утюг|пылесос|микроволн|телевизор|монитор|чайник|гарнитур|кофемашин/)?.[0]||d.id:brand(d),n={},r=[];a.forEach(d=>{const x=k(d);n[x]=(n[x]||0)+1;r.push([n[x],d])});return r.sort((x,y)=>x[0]-y[0]).map(x=>x[1])};
 const SHELF={meat:'Мясо, колбаса, рыба',milk:'Молоко, сыр, яйца',fruit:'Овощи и фрукты',grocery:'Бакалея и консервы',ready:'Готовое и заморозка',sweet:'Сладкое и снеки',drink:'Чай, кофе, напитки',home:'Для дома и гигиена'};
+// сезон распродаж по календарю: заголовок раздела меняется сам
+const SEASONS=[['12-01','12-31','Новогодние скидки'],['01-01','01-15','Новогодние скидки'],['01-16','02-28','Зимняя распродажа'],['03-01','03-09','Скидки к 8 Марта'],['03-10','03-26','Скидки к Наурызу'],['06-15','07-31','Летняя распродажа'],['08-01','09-05','Скидки к школе'],['10-15','10-28','Скидки ко Дню Республики'],['11-10','11-30','Чёрная пятница']];
+const season=()=>{const t=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Almaty'}).slice(5);return SEASONS.find(s=>t>=s[0]&&t<=s[1])?.[2]};
 const WEAR={outer:'Куртки, пуховики, пальто',boots:'Ботинки и сапоги',sneakers:'Кроссовки и кеды',warm:'Свитеры, худи, шапки',base:'Джинсы, футболки, платья',bags:'Сумки и рюкзаки'};
 const main=(a,b)=>('meat milk fruit grocery'.includes(b.sub)-'meat milk fruit grocery'.includes(a.sub))||hot(a,b);
 const S=[
@@ -88,9 +91,9 @@ const S=[
  {id:'food',h:'Рестораны со скидкой',s:'Доставка по Астане, скидка на отдельные блюда',f:is('venue'),n:8,c:'venue'},
  {id:'food',h:'Готовая еда дешевле',s:'Кофейни и пекарни отдают остатки дня. Забирать самому, количество ограничено',f:is('product',d=>d.cat=='food'),n:4,sort:hot,c:'product'},
  {id:'food',h:'Акции кафе',f:is('promo',d=>d.cat=='food'),n:4,l:promo},
- {id:'clothes',home:1,h:'Одежда и обувь',s:'Распродажа Intertop с доставкой по Казахстану. Наличие размера смотрите в магазине',f:is('product',d=>d.cat=='clothes'),n:8,sort:hot,c:'product'},
- ...Object.keys(WEAR).map(k=>({id:'clothes',tab:1,h:WEAR[k],s:k=='outer'?'Intertop, доставка по Казахстану. Наличие размера смотрите в магазине':'',f:is('product',d=>d.cat=='clothes'&&d.sub==k),sort:hot,c:'product'})),
- {id:'clothes',h:'Акции магазинов одежды',f:is('promo',d=>d.cat=='clothes'),n:2,l:promo},
+ {id:'clothes',h:season()?season()+' в городе':'Распродажи в городе',s:'Торговые центры и магазины одежды',f:is('promo',d=>d.cat=='clothes'),sort:(a,b)=>!!b.mall-!!a.mall,n:3,l:promo},
+ {id:'clothes',home:1,h:'Одежда и обувь',s:'Intertop и Qazaq Republic. Размер и цену в магазине уточняйте',f:is('product',d=>d.cat=='clothes'),n:8,sort:hot,c:'product'},
+ ...Object.keys(WEAR).map(k=>({id:'clothes',tab:1,h:WEAR[k],s:k=='outer'?'Цены интернет-магазинов, в самом магазине могут отличаться':'',f:is('product',d=>d.cat=='clothes'&&d.sub==k),sort:hot,c:'product'})),
  {id:'health',h:'Анализы и чек-апы',s:'Какие анализы сдавать, решайте с врачом',f:is('service',d=>d.sub!='dent'),n:4,sort:hot,l:service},
  {id:'health',h:'Стоматологии',s:'Цены заявлены клиниками, итог назовут после осмотра',f:is('service',d=>d.sub=='dent'),n:4,sort:hot,l:service},
  {id:'health',h:'Аптека: уход, гигиена, детское',s:'Europharma, Астана',f:is('product',d=>d.cat=='health'),n:4,sort:hot,c:'product'},
